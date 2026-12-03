@@ -75,6 +75,7 @@ create policy "users update own profile" on public.profiles for update to authen
 
 drop policy if exists "tracks are public" on public.tracks;
 create policy "tracks are public" on public.tracks for select to anon, authenticated using (true);
+drop policy if exists "Permitir inserir em tracks" on public.tracks;
 drop policy if exists "users publish own tracks" on public.tracks;
 create policy "users publish own tracks" on public.tracks for insert to authenticated
   with check (user_id = (select auth.uid()));
@@ -227,4 +228,4 @@ create policy "authenticated users upload resenha media" on storage.objects for 
 notify pgrst, 'reload schema';
 ```
 
-O trigger valida o dominio tambem no servidor. O upload do MP3 aceita arquivos de ate 50 MB e exige uma sessao autenticada; a politica de insercao no Storage foi simplificada para evitar bloqueios por caminho. Os registros de musicas continuam limitados ao dono pela politica RLS de `public.tracks`. As capas e os audios ficam publicamente acessiveis para que o mural possa ser ouvido sem expor chaves privadas. O HTML usa apenas a chave publica; nunca publique uma chave `service_role`.
+O trigger valida o dominio tambem no servidor. O upload do MP3 aceita arquivos de ate 50 MB e exige uma sessao autenticada; a politica de insercao no Storage foi simplificada para evitar bloqueios por caminho. Os registros de musicas continuam limitados ao dono pela politica RLS de `public.tracks`. Se ja existir a politica `Permitir inserir em tracks`, este bloco a remove antes de criar a politica segura. Nunca configure INSERT para `public` com `WITH CHECK (true)`, pois isso permite publicacao anonima. As capas e os audios ficam publicamente acessiveis para que o mural possa ser ouvido sem expor chaves privadas. O HTML usa apenas a chave publica; nunca publique uma chave `service_role`.
