@@ -1319,6 +1319,15 @@ openModal("modalPlaylists"); } }
  errorDetails.includes("profiles")) {
  throw new Error("Falta configurar o banco do Projeto Resenha: o Supabase nao encontrou public.profiles. Execute o bloco SQL de Configurar o Supabase no README.md e recarregue esta pagina.");
  }
+ if (/row-level security|violates.*security policy/.test(errorDetails)) {
+ if (path.startsWith("/storage/v1/")) {
+ throw new Error("O Supabase bloqueou o envio da musica ou capa. Execute no SQL Editor todo o bloco de configuracao do Storage no README.md, confira se o bucket resenha-media existe e entre novamente na conta.");
+ }
+ if (path.startsWith("/rest/v1/tracks")) {
+ throw new Error("O Supabase bloqueou a publicacao da musica. A conta precisa existir em public.profiles e o user_id deve ser o ID da sessao atual. Execute novamente o bloco SQL do README.md e entre novamente.");
+ }
+ throw new Error("O Supabase bloqueou a operacao pela seguranca RLS. Execute novamente o bloco SQL do README.md e confirme que a sessao esta ativa.");
+ }
  if (response.status === 429 && /email.*rate.?limit|rate.?limit.*email|over_email_send_rate_limit/.test(errorDetails)) {
  throw new Error("O limite de e-mails do Supabase foi atingido. Com o SMTP padrao, sao 2 envios por hora por projeto. Nao tente criar a conta repetidamente: confira a caixa de entrada e o spam; se nao chegou a confirmacao, aguarde ou configure um SMTP proprio no Supabase.");
  }
