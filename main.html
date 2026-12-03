@@ -225,13 +225,33 @@ rgba(255,255,255,0.18) 100%);
  .artist-link:hover { color: #d8b4fe; }
  .player-artist-link { padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 0.9rem; }
  .empty-state { display: grid; justify-items: center; gap: 12px; padding: 80px 20px; color: var(--muted); text-align: center; }
- #appShell[hidden], #authView[hidden], form[hidden] { display: none; }
  #authView { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
  .auth-card { width: min(460px, 100%); padding: 28px; background: var(--surface); border: 1px solid #2f2f42; border-radius: 20px; }
  .auth-card h1 { margin-bottom: 6px; }
  .auth-card > .muted-copy { margin-bottom: 20px; }
  .auth-card .btn-primary { width: 100%; }
  .auth-error { min-height: 1.4em; margin-top: 12px; color: #fca5a5; font-size: 0.9rem; }
+ .game-entry { display: grid; justify-items: center; gap: 8px; margin-top: 18px; color: var(--muted); font-size: 0.85rem; }
+ .game-cd-button { display: grid; justify-items: center; gap: 7px; padding: 8px; border: 0; background: transparent; color: var(--text); font-weight: 700; cursor: pointer; }
+ .game-cd-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 12px; }
+ .game-cd-disc { width: 82px; height: 82px; border-radius: 50%; display: grid; place-items: center; position: relative; background: conic-gradient(#f59e0b, #ec4899, #8b5cf6, #38bdf8, #f59e0b); box-shadow: 0 8px 22px #0009; }
+ .game-cd-disc::after { content: ''; width: 22px; height: 22px; border: 3px solid #ffffff80; border-radius: 50%; background: var(--bg); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+ .game-cd-disc span { position: absolute; top: 5px; right: 9px; font-size: 1.3rem; }
+ .games-page[hidden] { display: none; }
+ .games-page { max-width: 1000px; }
+ .games-notice { margin: 0 0 18px; padding: 12px 16px; border: 1px solid #48405f; border-radius: 12px; background: var(--surface-2); color: #e5e7eb; }
+ .games-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+ .game-card { padding: 20px; border: 1px solid #2b2b3d; border-radius: 18px; background: var(--surface); }
+ .game-card h3 { margin-bottom: 6px; }
+ .game-status { min-height: 1.5em; margin: 12px 0; color: #d8b4fe; }
+ .tic-tac-board { display: grid; grid-template-columns: repeat(3, 76px); gap: 8px; justify-content: center; }
+ .tic-tac-cell { width: 76px; height: 76px; border: 1px solid #48405f; border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 2rem; font-weight: 800; cursor: pointer; }
+ .tic-tac-cell:hover:not(:disabled), .rps-choice:hover { border-color: var(--accent); background: #30243f; }
+ .tic-tac-cell:disabled { cursor: default; }
+ .rps-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+ .rps-choice { padding: 10px 12px; border: 1px solid #48405f; border-radius: 10px; background: var(--surface-2); color: var(--text); cursor: pointer; }
+ .game-card .btn { margin-top: 12px; }
+ #appShell[hidden], #authView[hidden], form[hidden] { display: none; }
  .player-disc-wrap {
  width: 250px; height: 250px; aspect-ratio: 1 / 1;
  margin: 0 auto 20px; position: relative;
@@ -318,6 +338,7 @@ rgba(255,255,255,0.18) 100%);
  </div>
  <button class="mystery-btn" id="mysteryBtn">CD Misterioso</button>
  <button class="btn" id="openArtistsBtn">Artistas</button>
+ <button class="btn open-games-btn">Jogos</button>
  <span class="badge-pill" id="accountName"></span>
  <button class="btn" id="logoutBtn">Sair</button>
  </div>
@@ -493,7 +514,50 @@ rgba(255,255,255,0.18) 100%);
    <button class="btn btn-primary" type="submit">Criar conta</button>
   </form>
   <p id="authError" class="auth-error" role="alert" aria-live="assertive"></p>
+  <div class="game-entry">
+   <span>Enquanto isso, pode jogar:</span>
+   <button type="button" class="game-cd-button open-games-btn" aria-label="Abrir os jogos da Resenha">
+    <span class="game-cd-disc" aria-hidden="true"><span>🎮</span></span>
+    <span>CD de jogos</span>
+   </button>
+  </div>
  </section>
+</main>
+<main id="gamesView" class="page-view games-page" hidden>
+ <div class="page-heading">
+  <button type="button" class="btn" id="backFromGames">Voltar</button>
+  <div><h2>Jogos da Resenha</h2><p class="muted-copy">Jogos rápidos para passar o tempo.</p></div>
+ </div>
+ <p class="games-notice">Os jogos funcionam sem login. Quando quiser, use Voltar para tentar entrar novamente.</p>
+ <div class="games-grid">
+  <section class="game-card" aria-labelledby="ticTacTitle">
+   <h3 id="ticTacTitle">Jogo da velha</h3>
+   <p class="muted-copy">Você joga com X contra o computador.</p>
+   <p class="game-status" id="ticTacStatus" aria-live="polite">Sua vez — escolha uma casa.</p>
+   <div class="tic-tac-board" id="ticTacBoard" role="group" aria-label="Tabuleiro do jogo da velha">
+    <button type="button" class="tic-tac-cell" data-index="0" aria-label="Casa 1"></button>
+    <button type="button" class="tic-tac-cell" data-index="1" aria-label="Casa 2"></button>
+    <button type="button" class="tic-tac-cell" data-index="2" aria-label="Casa 3"></button>
+    <button type="button" class="tic-tac-cell" data-index="3" aria-label="Casa 4"></button>
+    <button type="button" class="tic-tac-cell" data-index="4" aria-label="Casa 5"></button>
+    <button type="button" class="tic-tac-cell" data-index="5" aria-label="Casa 6"></button>
+    <button type="button" class="tic-tac-cell" data-index="6" aria-label="Casa 7"></button>
+    <button type="button" class="tic-tac-cell" data-index="7" aria-label="Casa 8"></button>
+    <button type="button" class="tic-tac-cell" data-index="8" aria-label="Casa 9"></button>
+   </div>
+   <button type="button" class="btn" id="resetTicTac">Recomeçar</button>
+  </section>
+  <section class="game-card" aria-labelledby="rpsTitle">
+   <h3 id="rpsTitle">Pedra, papel e tesoura</h3>
+   <p class="muted-copy">Escolha uma opção para jogar contra o computador.</p>
+   <p class="game-status" id="rpsStatus" aria-live="polite">Faça sua jogada.</p>
+   <div class="rps-choices">
+    <button type="button" class="rps-choice" data-choice="pedra">🪨 Pedra</button>
+    <button type="button" class="rps-choice" data-choice="papel">📄 Papel</button>
+    <button type="button" class="rps-choice" data-choice="tesoura">✂️ Tesoura</button>
+   </div>
+  </section>
+ </div>
 </main>
 <script>
  // Configure a URL do projeto e a chave publica do Supabase antes de publicar.
@@ -899,12 +963,106 @@ audioEl.currentTime);
  initAudioFx();
  applyAudioEffect(e.target.value);
  };
+ function showGamesPage() {
+ audioEl.pause();
+ playRequest = null;
+ document.getElementById("playerDisc").classList.remove("spinning");
+ document.getElementById("gamesView").hidden = false;
+ document.getElementById("appShell").hidden = true;
+ document.getElementById("authView").hidden = true;
+ }
+ function hideGamesPage() {
+ document.getElementById("gamesView").hidden = true;
+ document.getElementById("appShell").hidden = !currentUser;
+ document.getElementById("authView").hidden = Boolean(currentUser);
+ }
+ document.querySelectorAll(".open-games-btn").forEach(button => {
+ button.addEventListener("click", showGamesPage);
+ });
+ document.getElementById("backFromGames").addEventListener("click", hideGamesPage);
+
+ let ticTacBoard = Array(9).fill("");
+ let ticTacFinished = false;
+ const ticTacCells = Array.from(document.querySelectorAll(".tic-tac-cell"));
+ const ticTacWins = [
+ [0, 1, 2], [3, 4, 5], [6, 7, 8],
+ [0, 3, 6], [1, 4, 7], [2, 5, 8],
+ [0, 4, 8], [2, 4, 6]
+ ];
+ function ticTacWinner() {
+ const line = ticTacWins.find(([a, b, c]) =>
+ ticTacBoard[a] && ticTacBoard[a] === ticTacBoard[b] && ticTacBoard[a] === ticTacBoard[c]
+ );
+ return line ? ticTacBoard[line[0]] : "";
+ }
+ function renderTicTacBoard() {
+ ticTacCells.forEach((cell, index) => {
+ cell.textContent = ticTacBoard[index];
+ cell.disabled = ticTacFinished || Boolean(ticTacBoard[index]);
+ cell.setAttribute("aria-label", "Casa " + (index + 1) + (ticTacBoard[index] ? ": " + ticTacBoard[index] : ""));
+ });
+ }
+ function playTicTac(index) {
+ if (ticTacFinished || ticTacBoard[index]) return;
+ ticTacBoard[index] = "X";
+ let winner = ticTacWinner();
+ if (winner) {
+ ticTacFinished = true;
+ document.getElementById("ticTacStatus").textContent = "Você venceu!";
+ } else if (ticTacBoard.every(Boolean)) {
+ ticTacFinished = true;
+ document.getElementById("ticTacStatus").textContent = "Deu velha!";
+ } else {
+ const available = ticTacBoard.map((value, position) => value ? -1 : position).filter(position => position >= 0);
+ const computerMove = available[Math.floor(Math.random() * available.length)];
+ ticTacBoard[computerMove] = "O";
+ winner = ticTacWinner();
+ if (winner) {
+ ticTacFinished = true;
+ document.getElementById("ticTacStatus").textContent = "O computador venceu. Tente de novo!";
+ } else if (ticTacBoard.every(Boolean)) {
+ ticTacFinished = true;
+ document.getElementById("ticTacStatus").textContent = "Deu velha!";
+ } else {
+ document.getElementById("ticTacStatus").textContent = "Sua vez — escolha uma casa.";
+ }
+ }
+ renderTicTacBoard();
+ }
+ ticTacCells.forEach(cell => {
+ cell.addEventListener("click", () => playTicTac(Number(cell.dataset.index)));
+ });
+ document.getElementById("resetTicTac").addEventListener("click", () => {
+ ticTacBoard = Array(9).fill("");
+ ticTacFinished = false;
+ document.getElementById("ticTacStatus").textContent = "Sua vez — escolha uma casa.";
+ renderTicTacBoard();
+ });
+ renderTicTacBoard();
+
+ const rpsNames = { pedra: "Pedra", papel: "Papel", tesoura: "Tesoura" };
+ document.querySelectorAll(".rps-choice").forEach(button => {
+ button.addEventListener("click", () => {
+ const playerChoice = button.dataset.choice;
+ const choices = Object.keys(rpsNames);
+ const computerChoice = choices[Math.floor(Math.random() * choices.length)];
+ const playerWins = (
+ (playerChoice === "pedra" && computerChoice === "tesoura") ||
+ (playerChoice === "papel" && computerChoice === "pedra") ||
+ (playerChoice === "tesoura" && computerChoice === "papel")
+ );
+ const result = playerChoice === computerChoice ? "Empate!" : playerWins ? "Você venceu!" : "O computador venceu!";
+ document.getElementById("rpsStatus").textContent =
+ "Você: " + rpsNames[playerChoice] + " · Computador: " + rpsNames[computerChoice] + " — " + result;
+ });
+ });
  // Pilha 3D Interativa no Canto (Afasta cima e baixo ao passar o mouse)
  const stackItems = [
  { label: "Novo CD", grad: GRADS[0], action: () => {
  document.getElementById("mAuthor").value = currentUser ? currentUser.nickname : "";
  openModal("modalAdd");
  } },
+ { label: "Jogos", grad: GRADS[3], action: showGamesPage },
  { label: "Perfil & Conta", grad: GRADS[1], action: () => { loadProfileUI();
 openModal("modalProfile"); } },
  { label: "Playlists", grad: GRADS[2], action: () => { renderPlaylists();

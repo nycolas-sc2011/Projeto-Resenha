@@ -4,6 +4,8 @@
 
 O aplicativo fica em `main.html`. Login, banco de dados e arquivos sao hospedados no Supabase; o HTML e apenas o cliente. Publique o arquivo em um host estatico ou abra-o com uma extensao como Live Server. Abrir por `file://` pode ser bloqueado pelo navegador por CORS.
 
+O CD "Jogos" da tela de entrada abre jogos locais que funcionam sem login ou conexao com o Supabase.
+
 ## Configurar o Supabase
 
 1. Crie um projeto em [supabase.com/dashboard](https://supabase.com/dashboard).
