@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projeto Resenha - Mural de Artistas e Musicas</title>
+<style>
+ :root {
+ --bg: #0b0b0f;
+ --surface: #16161e;
+ --surface-2: #1f1f2b;
+ --accent: #a855f7;
+ --gold: #f59e0b;
+ --text: #f4f4f6;
+ --muted: #9ca3af;
+ }
+ * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+ body {
+ background: radial-gradient(circle at top, #181426 0%, var(--bg) 70%);
+ color: var(--text);
+ min-height: 100vh;
+ overflow-x: hidden;
+ }
+ /* Barra Superior + Psicologia UX (Zeigarnik & Prova Social) */
+ header {
+ position: sticky; top: 0; z-index: 100;
+ background: rgba(11, 11, 15, 0.88);
+ backdrop-filter: blur(12px);
+ border-bottom: 1px solid #262635;
+ padding: 14px 24px;
+ display: flex; flex-wrap: wrap; gap: 14px;
+ align-items: center; justify-content: space-between;
+ }
+ .brand h1 {
+ font-size: 1.55rem; font-weight: 800;
+ background: linear-gradient(90deg, #f472b6, #a855f7, #38bdf8);
+ -webkit-background-clip: text;
+ background-clip: text;
+ -webkit-text-fill-color: transparent;
+ }
+ .brand small { color: var(--muted); font-size: 0.8rem; }
+ .search-box input {
+ background: var(--surface); border: 1px solid #2e2e40;
+ color: var(--text); padding: 10px 16px; border-radius: 999px;
+ width: 280px; max-width: 100%; outline: none;
+ }
+ .search-box input:focus { border-color: var(--accent); }
+ .psych-bar {
+ display: flex; align-items: center; gap: 12px; font-size: 0.82rem;
+ }
+ .badge-pill {
+ background: var(--surface-2); border: 1px solid #323246;
+ padding: 6px 12px; border-radius: 999px; color: #e5e7eb;
+ }
+ .discovery-status { display: grid; gap: 4px; min-width: 150px; }
+ #discoveryProgress { width: 100%; height: 6px; accent-color: var(--accent); }
+ .toast {
+ position: fixed; left: 50%; bottom: 28px; z-index: 400;
+ transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+ background: var(--surface-2); border: 1px solid #48405f; color: var(--text);
+ padding: 11px 16px; border-radius: 12px; box-shadow: 0 8px 24px #0008;
+ transition: opacity 0.2s ease, transform 0.2s ease;
+ }
+ .toast.show { transform: translate(-50%, 0); opacity: 1; }
+ .mystery-btn {
+ background: linear-gradient(135deg, #f59e0b, #d97706);
+ color: #111; font-weight: 700; border: none;
+ padding: 7px 14px; border-radius: 999px; cursor: pointer;
+ box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+ }
+ /* Canvas Livre com CDs Espalhados e Apagados (Efeito Von Restorff) */
+ #mural-view { padding: 24px 20px 130px; }
+ .free-canvas {
+ position: relative;
+ width: 100%; max-width: 1380px;
+ min-height: 900px;
+ margin: 0 auto;
+ }
+ .cd-node {
+ position: absolute;
+ width: 150px;
+ text-align: center;
+ cursor: pointer;
+ opacity: 0.36;
+ filter: brightness(0.65) saturate(0.7);
+ transform: perspective(700px) rotateX(8deg) rotateY(var(--ry, -6deg)) scale(0.96);
+ transition: opacity 0.3s ease, filter 0.3s ease, transform 0.35s ease;
+ user-select: none;
+ }
+ .cd-node:hover, .cd-node.lit, .cd-node.playing {
+ opacity: 1;
+ filter: brightness(1.08) saturate(1.15);
+ transform: perspective(700px) rotateX(0deg) rotateY(0deg) scale(1.06);
+ z-index: 30;
+ }
+ .cd-node:focus-visible { outline: 2px solid #f59e0b; outline-offset: 6px; border-radius: 12px; }
+ .cd-node.mystery-glow .disc-art {
+ box-shadow: 0 0 28px rgba(245, 158, 11, 0.85);
+ }
+ .disc-art {
+ position: relative;
+ width: 122px; height: 122px; margin: 0 auto 8px;
+ border-radius: 50%;
+ aspect-ratio: 1 / 1;
+ background: var(--grad, conic-gradient(#ec4899, #8b5cf6, #06b6d4, #ec4899));
+ box-shadow: 0 14px 28px rgba(0,0,0,0.65);
+ display: flex; align-items: center; justify-content: center;
+ overflow: hidden;
+ }
+ .disc-art img {
+ width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
+ }
+ .disc-art::after {
+ content: ''; position: absolute; inset: 0; border-radius: 50%;
+ background: radial-gradient(circle, transparent 24%, rgba(255,255,255,0.22) 28%, rgba(0,0,0,0.35) 68%,
+rgba(255,255,255,0.18) 100%);
+ pointer-events: none;
+ }
+ .disc-hole {
+ position: absolute; width: 30px; height: 30px; border-radius: 50%;
+ background: var(--bg); border: 4px solid rgba(255,255,255,0.35);
+ z-index: 3;
+ }
+ .disc-emoji {
+ position: absolute; top: 7px; right: 10px; font-size: 1rem; z-index: 4;
+ filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+ }
+ .cd-node.has-audio:hover .disc-art, .cd-node.playing .disc-art {
+ animation: spinDisc 4s linear infinite;
+ }
+ @keyframes spinDisc { 100% { transform: rotate(360deg); } }
+ .cd-meta {
+ display: flex; flex-direction: column; align-items: center; gap: 3px;
+ }
+ .cd-title {
+ font-weight: 700; font-size: 0.86rem; color: #fff;
+ max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+ }
+ .cd-author {
+ font-size: 0.74rem; color: var(--muted);
+ max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+ background: transparent; border: 0; cursor: pointer;
+ }
+ .cd-social {
+ font-size: 0.72rem; color: #c084fc; margin-top: 2px;
+ }
+ /* Paginação 25 por página */
+ .pagination {
+ display: flex; justify-content: center; align-items: center; gap: 14px;
+ margin-top: 24px;
+ }
+ .btn {
+ background: var(--surface-2); color: var(--text); border: 1px solid #343448;
+ padding: 9px 16px; border-radius: 10px; cursor: pointer; font-weight: 600;
+ }
+ .btn:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+ .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+ .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+ /* Pilha de CDs 3D Interativa (Configurações no canto) */
+ .stack-dock {
+ position: fixed; right: 28px; bottom: 28px; z-index: 200;
+ width: 150px; height: 210px;
+ display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+ }
+ .stack-cd {
+ position: absolute; width: 112px; height: 112px; border-radius: 50%;
+ display: flex; align-items: center; justify-content: center;
+ font-size: 0.72rem; font-weight: 700; color: #fff; text-align: center;
+ text-shadow: 0 1px 4px #000;
+ box-shadow: 0 8px 18px rgba(0,0,0,0.75);
+ border: 2px solid rgba(255,255,255,0.28);
+ cursor: pointer;
+ transform: translateY(var(--base-y)) perspective(500px) rotateX(52deg);
+ transition: transform 0.3s ease, box-shadow 0.3s ease;
+ }
+ .stack-cd span {
+ background: rgba(11,11,15,0.82); padding: 3px 7px; border-radius: 6px;
+ }
+ /* Página da Música (Player Circular sem distorção + Efeitos) */
+ #player-view {
+ display: none; max-width: 680px; margin: 36px auto 120px; padding: 28px;
+ background: var(--surface); border: 1px solid #2b2b3d; border-radius: 24px;
+ text-align: center;
+ }
+ .page-view { max-width: 1100px; margin: 28px auto 140px; padding: 24px; }
+ .page-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+ .page-heading p, .muted-copy { color: var(--muted); font-size: 0.9rem; }
+ .artist-grid, .artist-track-list, .artist-playlist-list {
+ display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px;
+ }
+ .artist-card, .artist-section, .artist-track, .artist-playlist {
+ background: var(--surface); border: 1px solid #2b2b3d; border-radius: 16px; padding: 16px;
+ }
+ .artist-card { display: flex; align-items: center; gap: 12px; color: var(--text); text-align: left; }
+ .artist-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+ .artist-avatar {
+ width: 68px; height: 68px; flex: 0 0 68px; object-fit: cover; border-radius: 50%;
+ background: linear-gradient(135deg, #a855f7, #38bdf8);
+ display: grid; place-items: center; font-size: 1.4rem; font-weight: 800;
+ }
+ .artist-avatar-photo { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+ .artist-hero { display: flex; align-items: center; gap: 18px; margin: 18px 0 28px; }
+ .artist-hero .artist-avatar { width: 104px; height: 104px; flex-basis: 104px; }
+ .artist-section { margin: 18px 0; }
+ .artist-section h3 { margin-bottom: 14px; }
+ .artist-track, .artist-playlist { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+ .mini-player {
+ position: fixed; left: 18px; bottom: 18px; z-index: 220; width: min(390px, calc(100vw - 36px));
+ display: grid; grid-template-columns: 58px minmax(0, 1fr) 42px; align-items: center; gap: 12px;
+ padding: 10px; border-radius: 16px; background: rgba(22,22,30,0.96);
+ border: 1px solid #39394d; box-shadow: 0 12px 32px #0009; backdrop-filter: blur(12px);
+ }
+ .mini-player[hidden] { display: none; }
+ .mini-cover { width: 58px; height: 58px; border: 0; padding: 0; border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--surface-2); }
+ .mini-cover img { width: 100%; height: 100%; object-fit: cover; }
+ .mini-info { min-width: 0; }
+ .mini-open { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+ .mini-title, .mini-artist { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+ .mini-title { font-weight: 700; font-size: 0.86rem; }
+ .mini-artist { color: var(--muted); font-size: 0.75rem; }
+ .mini-time-row { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.68rem; }
+ .mini-time-row input { min-width: 0; width: 100%; accent-color: var(--accent); }
+ .mini-toggle { width: 40px; height: 40px; border: 0; border-radius: 50%; cursor: pointer; background: var(--accent); color: white; font-size: 1rem; }
+ .artist-link { cursor: pointer; }
+ .artist-link:hover { color: #d8b4fe; }
+ .player-artist-link { padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 0.9rem; }
+ .empty-state { display: grid; justify-items: center; gap: 12px; padding: 80px 20px; color: var(--muted); text-align: center; }
+ #appShell[hidden], #authView[hidden], form[hidden] { display: none; }
+ #authView { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+ .auth-card { width: min(460px, 100%); padding: 28px; background: var(--surface); border: 1px solid #2f2f42; border-radius: 20px; }
+ .auth-card h1 { margin-bottom: 6px; }
+ .auth-card > .muted-copy { margin-bottom: 20px; }
+ .auth-card .btn-primary { width: 100%; }
+ .auth-error { min-height: 1.4em; margin-top: 12px; color: #fca5a5; font-size: 0.9rem; }
+ .player-disc-wrap {
+ width: 250px; height: 250px; aspect-ratio: 1 / 1;
+ margin: 0 auto 20px; position: relative;
+ }
+ .player-disc {
+ width: 100%; height: 100%; border-radius: 50%; aspect-ratio: 1 / 1;
+ background: conic-gradient(#ec4899, #8b5cf6, #06b6d4, #ec4899);
+ display: flex; align-items: center; justify-content: center;
+ overflow: hidden; box-shadow: 0 16px 40px rgba(168,85,247,0.35);
+ }
+ .player-disc img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+ .player-disc.spinning { animation: spinDisc 4s linear infinite; }
+ .timeline-row {
+ display: flex; align-items: center; gap: 10px; margin: 18px 0; font-size: 0.85rem;
+ }
+ .timeline-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+ .fx-grid {
+ display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 16px 0;
+ }
+ /* Modais (Adicionar CD, Perfil/E-mail/2FA/Google/Cartões, Playlists) */
+ .modal-bg {
+ display: none; position: fixed; inset: 0; z-index: 300;
+ background: rgba(0,0,0,0.82); backdrop-filter: blur(6px);
+ align-items: center; justify-content: center; padding: 16px;
+ }
+ .modal-bg.open { display: flex; }
+ .modal-card {
+ background: var(--surface); border: 1px solid #2f2f42; border-radius: 20px;
+ width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 24px;
+ }
+ .modal-card h2 { margin-bottom: 14px; }
+ .field { margin-bottom: 12px; text-align: left; }
+ .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+ .field input, .field select {
+ width: 100%; padding: 10px; border-radius: 10px;
+ background: #0f0f15; border: 1px solid #2e2e40; color: #fff;
+ }
+ .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+ .tab-btn {
+ padding: 7px 11px; border-radius: 8px; border: 1px solid #323246;
+ background: #12121a; color: #ccc; cursor: pointer; font-size: 0.8rem;
+ }
+ .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+ .tab-pane { display: none; }
+ .tab-pane.active { display: block; }
+ .card-item {
+ background: #101017; border: 1px solid #2c2c3d; padding: 10px;
+ border-radius: 10px; display: flex; justify-content: space-between;
+ align-items: center; margin-bottom: 8px; font-size: 0.85rem;
+ }
+ @media (max-width: 1000px) {
+ .free-canvas {
+ display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; min-height: auto;
+ }
+ .cd-node { position: relative !important; left: auto !important; top: auto !important; }
+ .page-view { padding: 18px; }
+ .psych-bar { flex-wrap: wrap; justify-content: center; }
+ .stack-dock { right: 8px; bottom: 8px; transform: scale(0.82); transform-origin: bottom right; }
+ .mini-player { left: 10px; bottom: 10px; }
+ }
+ @media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+  }
+ }
+</style>
+</head>
+<body>
+<div id="appShell" hidden>
+<header>
+ <div class="brand">
+ <h1>Projeto Resenha</h1>
+ <small>Mural de artistas e CDs interativos</small>
+ </div>
+ <div class="search-box">
+ <input type="text" id="searchInput" placeholder="Buscar música ou autor...">
+ </div>
+ <div class="psych-bar">
+ <div class="discovery-status badge-pill">
+ <span id="discoveryCounter" aria-live="polite">Descobertos: 0/25</span>
+ <progress id="discoveryProgress" value="0" max="25" aria-label="Progresso de descoberta"></progress>
+ </div>
+ <button class="mystery-btn" id="mysteryBtn">CD Misterioso</button>
+ <button class="btn" id="openArtistsBtn">Artistas</button>
+ <span class="badge-pill" id="accountName"></span>
+ <button class="btn" id="logoutBtn">Sair</button>
+ </div>
+</header>
+<main id="mural-view">
+ <div class="free-canvas" id="freeCanvas"></div>
+ <div class="pagination">
+ <button class="btn" id="prevPage">Anterior</button>
+ <span id="pageLabel">Pagina 1 de 1</span>
+ <button class="btn" id="nextPage">Proxima</button>
+ </div>
+</main>
+<section id="player-view">
+ <button class="btn" id="backToMural" style="margin-bottom:16px;">Voltar aos CDs</button>
+ <div class="player-disc-wrap">
+ <div class="player-disc" id="playerDisc">
+ <div class="disc-hole"></div>
+ </div>
+ </div>
+ <h2 id="pTitle">Titulo da Musica</h2>
+ <button class="artist-link player-artist-link" id="pAuthor" style="margin-bottom:6px;">Autor</button>
+ <p id="pListeners" style="color:#c084fc; font-size:0.85rem;">0 ouvindo na resenha</p>
+ <div class="timeline-row">
+ <span id="timeElapsed">0:00</span>
+ <input type="range" id="seekBar" value="0" min="0" max="100">
+ <span id="timeRemaining">-0:00</span>
+ </div>
+ <div class="fx-grid">
+ <button class="btn btn-primary" id="playPauseBtn">Pausar</button>
+ <select id="speedSelect" class="btn">
+ <option value="0.75">Velocidade 0.75x</option>
+ <option value="1" selected>Velocidade 1.0x</option>
+ <option value="1.25">Velocidade 1.25x</option>
+ <option value="1.5">Velocidade 1.5x</option>
+ <option value="2">Velocidade 2.0x</option>
+ <option value="2.5">Velocidade 2.5x</option>
+ <option value="3">Velocidade 3.0x</option>
+ </select>
+ <select id="fxSelect" class="btn">
+ <option value="normal">Som: Normal</option>
+ <option value="bass">Som: Grave Pesado</option>
+ <option value="radio">Som: Radio Retro</option>
+ <option value="voice-low">Voz: Grave</option>
+ <option value="voice-high">Voz: Aguda</option>
+ <option value="telephone">Voz: Telefone</option>
+ <option value="robot">Voz: Robotica</option>
+ <option value="echo">Voz: Eco</option>
+ <option value="reverb">Voz: Reverb</option>
+ <option value="megaphone">Voz: Megafone</option>
+ <option value="underwater">Som: Subaquatico</option>
+ </select>
+ <button class="btn" id="addToPlaylistBtn">+ Playlist</button>
+ </div>
+</section>
+<section id="artists-view" class="page-view" style="display:none;">
+ <div id="artistDirectoryView">
+ <div class="page-heading">
+ <button class="btn" id="backArtistsToMural">Mural</button>
+ <div><h2>Artistas</h2><p class="muted-copy">Contas da comunidade Projeto Resenha.</p></div>
+ </div>
+ <p class="muted-copy" style="margin-bottom:16px;">Cada perfil mostra as musicas e playlists publicadas pela conta.</p>
+ <div class="artist-grid" id="artistDirectory"></div>
+ </div>
+ <div id="artistProfileView" hidden>
+ <div class="page-heading"><button class="btn" id="backToArtistDirectory">Voltar aos artistas</button></div>
+ <div class="artist-hero">
+ <div class="artist-avatar" id="artistProfileAvatar"></div>
+ <div><h2 id="artistDisplayName"></h2><p class="muted-copy" id="artistNickname"></p></div>
+ </div>
+ <section class="artist-section"><h3>Playlists</h3><div id="artistPlaylistList" class="artist-playlist-list"></div></section>
+ <section class="artist-section"><h3>Musicas</h3><div id="artistTrackList" class="artist-track-list"></div></section>
+ </div>
+</section>
+<!-- Pilha 3D de Configuracoes -->
+<div class="stack-dock" id="stackDock"></div>
+<!-- Modal Adicionar CD -->
+<div class="modal-bg" id="modalAdd">
+ <div class="modal-card">
+ <h2>Novo CD no Projeto Resenha</h2>
+ <div class="field"><label>Nome da Musica *</label><input type="text" id="mTitle" placeholder="Ex: Resenha de Sexta"></div>
+ <div class="field"><label>Artista</label><input type="text" id="mAuthor" readonly></div>
+ <div class="field"><label>Arquivo MP3 (opcional)</label><input type="file" id="mAudioFile" accept="audio/*"></div>
+ <div class="field"><label>Capa do CD (opcional)</label><input type="file" id="mCoverFile" accept="image/*"></div>
+ <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+ <button class="btn" onclick="closeModals()">Cancelar</button>
+ <button class="btn btn-primary" id="saveCdBtn">Publicar CD</button>
+ </div>
+ </div>
+</div>
+<!-- Modal Editar Perfil (E-mail, Google, 2FA, Cartoes) -->
+<div class="modal-bg" id="modalProfile">
+ <div class="modal-card">
+ <h2>Perfil & Conta</h2>
+ <div class="tabs">
+ <button class="tab-btn active" data-tab="tabDados">Perfil & E-mail</button>
+ <button class="tab-btn" data-tab="tabSeg">Seguranca</button>
+ <button class="tab-btn" data-tab="tabCards">Cartoes</button>
+ </div>
+ <div class="tab-pane active" id="tabDados">
+ <div class="field"><label>Nome de Exibicao</label><input type="text" id="profName" placeholder="Seu apelido"></div>
+ <div class="field"><label>Apelido do artista</label><input type="text" id="profNickname" placeholder="Como voce aparece no mural"></div>
+ <div class="field"><label>E-mail da conta</label><input type="email" id="profEmail" readonly></div>
+ <div class="field"><label>Foto de Perfil</label><input type="file" id="profAvatar" accept="image/*"></div>
+ <button class="btn btn-primary" id="saveProfBtn">Salvar Perfil</button>
+ </div>
+ <div class="tab-pane" id="tabSeg">
+ <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">Login Google e verificacao em duas etapas ainda nao estao configurados neste servidor.</p>
+ <button class="btn" id="connectGoogleBtn" style="margin-bottom:14px;" disabled>Login Google indisponivel</button>
+ <hr style="border-color:#2c2c3d; margin-bottom:14px;">
+ <p style="font-size:0.85rem; margin-bottom:8px;">A senha e armazenada protegida no servidor. Use uma senha unica para esta conta.</p>
+ </div>
+ <div class="tab-pane" id="tabCards">
+ <div id="cardsList"></div>
+ <div class="field"><label>Numero do Cartao</label><input type="text" id="cardNum" maxlength="19" placeholder="0000 0000 0000 0000"></div>
+ <div class="field"><label>Nome no Cartao</label><input type="text" id="cardHolder" placeholder="NOME COMPLETO"></div>
+ <button class="btn btn-primary" id="addCardBtn">Adicionar Cartao</button>
+ </div>
+ <div style="margin-top:14px; text-align:right;">
+ <button class="btn" onclick="closeModals()">Fechar</button>
+ </div>
+ </div>
+</div>
+<!-- Modal Playlists -->
+<div class="modal-bg" id="modalPlaylists">
+ <div class="modal-card">
+ <h2>Playlists da Resenha</h2>
+ <div class="field" style="display:flex; gap:8px;">
+ <input type="text" id="newPlName" placeholder="Nome da nova playlist">
+ <button class="btn btn-primary" id="createPlBtn">Criar</button>
+ </div>
+ <div id="playlistsContainer" style="margin-top:12px;"></div>
+ <div style="margin-top:14px; text-align:right;">
+ <button class="btn" onclick="closeModals()">Fechar</button>
+ </div>
+ </div>
+</div>
+<audio id="audioEl" crossorigin="anonymous"></audio>
+<aside class="mini-player" id="miniPlayer" aria-label="Mini player" hidden>
+ <button class="mini-cover" id="miniCover" aria-label="Abrir pagina da musica"></button>
+ <div class="mini-info">
+ <button class="mini-open" id="miniOpenPlayer" aria-label="Abrir configuracoes da musica">
+ <span class="mini-title" id="miniTitle"></span>
+ </button>
+ <button class="mini-open mini-artist artist-link" id="miniOpenArtist"></button>
+ <div class="mini-time-row">
+ <span id="miniRemaining">-0:00</span>
+ <input type="range" id="miniSeek" min="0" max="100" value="0" aria-label="Posicao da musica">
+ </div>
+ </div>
+ <button class="mini-toggle" id="miniPlayPause" aria-label="Pausar musica">❚❚</button>
+</aside>
+<div class="toast" id="feedbackToast" role="status" aria-live="polite"></div>
+</div>
+<main id="authView">
+ <section class="auth-card">
+  <h1>Projeto Resenha</h1>
+  <p class="muted-copy">Entre ou crie sua conta de estudante.</p>
+  <div class="tabs" role="tablist" aria-label="Acesso a conta">
+   <button class="tab-btn active" id="showLogin" type="button">Entrar</button>
+   <button class="tab-btn" id="showRegister" type="button">Criar conta</button>
+  </div>
+  <form id="loginForm">
+   <div class="field"><label for="loginEmail">E-mail IFSC</label><input id="loginEmail" type="email" autocomplete="username" required title="Use seu e-mail @aluno.ifsc.edu.br"></div>
+   <div class="field"><label for="loginPassword">Senha</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+   <button class="btn btn-primary" type="submit">Entrar</button>
+  </form>
+  <form id="registerForm" hidden>
+   <div class="field"><label for="registerName">Nome</label><input id="registerName" type="text" maxlength="80" autocomplete="name" required></div>
+   <div class="field"><label for="registerNickname">Apelido</label><input id="registerNickname" type="text" maxlength="40" autocomplete="nickname" required></div>
+   <div class="field"><label for="registerAvatar">Foto (opcional)</label><input id="registerAvatar" type="file" accept="image/png,image/jpeg,image/webp"></div>
+   <div class="field"><label for="registerEmail">E-mail IFSC</label><input id="registerEmail" type="email" autocomplete="email" required title="Use seu e-mail @aluno.ifsc.edu.br"></div>
+   <div class="field"><label for="registerPassword">Senha (minimo 12 caracteres)</label><input id="registerPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+   <button class="btn btn-primary" type="submit">Criar conta</button>
+  </form>
+  <p id="authError" class="auth-error" role="alert" aria-live="assertive"></p>
+ </section>
+</main>
+<script>
+ // Configure a URL do projeto e a chave publica do Supabase antes de publicar.
+ const SUPABASE_URL = "https://nklxanllnzfzktvyuvwv.supabase.co";
+ const SUPABASE_KEY = "sb_publishable_WP4FvnzPz9VSP6o4fqv0_Q_aluJHm9x";
+ const SUPABASE_BUCKET = "resenha-media";
+ const SUPABASE_SESSION_KEY = "projeto-resenha-session";
+ const EMOJIS = [" ", " ", " ", " ", " ", " ", " ", " ", " ", " "];
+ const GRADS = [
+ "conic-gradient(#ec4899, #8b5cf6, #06b6d4, #ec4899)",
+ "conic-gradient(#f59e0b, #ef4444, #a855f7, #f59e0b)",
+ "conic-gradient(#10b981, #3b82f6, #8b5cf6, #10b981)",
+ "conic-gradient(#f43f5e, #fb923c, #facc15, #f43f5e)"
+ ];
+ let cds = [];
+ let playlists = [];
+ let profile = { name: "", nickname: "", email: "", avatar: "", cards: [] };
+ let currentUser = null;
+ let registeredArtists = [];
+ let supabaseSession = null;
+ let sessionLoaded = false;
+ let litSet = new Set();
+ let toastTimer;
+ let page = 1;
+ const PER_PAGE = 25;
+ let activeCd = null;
+ let mysteryId = null;
+ const audioEl = document.getElementById("audioEl");
+ let audioCtx, audioSource;
+ let audioEffectNodes = [];
+ let playRequest = null;
+ function updateDiscoveryProgress() {
+ const discovered = cds.filter(cd => litSet.has(cd.id)).length;
+ const counter = document.getElementById("discoveryCounter");
+ const progress = document.getElementById("discoveryProgress");
+ counter.textContent = "Descobertos: " + discovered + "/" + cds.length;
+ progress.max = Math.max(1, cds.length);
+ progress.value = discovered;
+ }
+ function showToast(message) {
+ const toast = document.getElementById("feedbackToast");
+ toast.textContent = message;
+ toast.classList.add("show");
+ clearTimeout(toastTimer);
+ toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+ }
+ function discoverCd(cd) {
+ if (litSet.has(cd.id)) return;
+ litSet.add(cd.id);
+ if (currentUser) localStorage.setItem("resenha_discoveries_" + currentUser.id, JSON.stringify(Array.from(litSet)));
+ updateDiscoveryProgress();
+ showToast("CD descoberto: " + cd.title);
+ }
+ function initAudioFx() {
+ if (audioCtx) return;
+ const AC = window.AudioContext || window.webkitAudioContext;
+ if (!AC) return;
+ audioCtx = new AC();
+ audioSource = audioCtx.createMediaElementSource(audioEl);
+ applyAudioEffect(document.getElementById("fxSelect").value);
+ }
+ function applyAudioEffect(effect) {
+ if (!audioSource || !audioCtx) return;
+ audioSource.disconnect();
+ audioEffectNodes.forEach(node => node.disconnect());
+ audioEffectNodes = [];
+ const addFilter = (type, frequency, q, gain) => {
+ const filter = audioCtx.createBiquadFilter();
+ filter.type = type;
+ filter.frequency.value = frequency;
+ if (q !== undefined) filter.Q.value = q;
+ if (gain !== undefined) filter.gain.value = gain;
+ audioEffectNodes.push(filter);
+ };
+ if (effect === "echo") {
+ const delay = audioCtx.createDelay(1);
+ const feedback = audioCtx.createGain();
+ const wet = audioCtx.createGain();
+ const dry = audioCtx.createGain();
+ delay.delayTime.value = 0.28;
+ feedback.gain.value = 0.3;
+ wet.gain.value = 0.45;
+ dry.gain.value = 0.85;
+ audioSource.connect(dry);
+ dry.connect(audioCtx.destination);
+ audioSource.connect(delay);
+ delay.connect(wet);
+ wet.connect(audioCtx.destination);
+ delay.connect(feedback);
+ feedback.connect(delay);
+ audioEffectNodes.push(delay, feedback, wet, dry);
+ return;
+ }
+ if (effect === "reverb") {
+ const convolver = audioCtx.createConvolver();
+ const duration = 1.6;
+ const impulse = audioCtx.createBuffer(2, Math.floor(audioCtx.sampleRate * duration), audioCtx.sampleRate);
+ for (let channel = 0; channel < impulse.numberOfChannels; channel++) {
+ const data = impulse.getChannelData(channel);
+ for (let i = 0; i < data.length; i++) {
+ data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 3);
+ }
+ }
+ convolver.buffer = impulse;
+ const wet = audioCtx.createGain();
+ const dry = audioCtx.createGain();
+ wet.gain.value = 0.45;
+ dry.gain.value = 0.85;
+ audioSource.connect(dry);
+ dry.connect(audioCtx.destination);
+ audioSource.connect(convolver);
+ convolver.connect(wet);
+ wet.connect(audioCtx.destination);
+ audioEffectNodes.push(convolver, wet, dry);
+ return;
+ }
+ if (effect === "bass") addFilter("lowshelf", 200, undefined, 14);
+ else if (effect === "radio") addFilter("bandpass", 1200, 1);
+ else if (effect === "voice-low") {
+ addFilter("lowshelf", 250, undefined, 10);
+ addFilter("lowpass", 2600);
+ } else if (effect === "voice-high") {
+ addFilter("highshelf", 1800, undefined, 10);
+ addFilter("highpass", 180);
+ } else if (effect === "telephone") {
+ addFilter("highpass", 350);
+ addFilter("lowpass", 3000);
+ } else if (effect === "underwater") {
+ addFilter("lowshelf", 180, undefined, -9);
+ addFilter("lowpass", 650);
+ } else if (effect === "robot" || effect === "megaphone") {
+ addFilter("bandpass", effect === "robot" ? 900 : 1200, effect === "robot" ? 4 : 1.5);
+ const distortion = audioCtx.createWaveShaper();
+ const curve = new Float32Array(44100);
+ for (let i = 0; i < curve.length; i++) {
+ const x = (i * 2) / curve.length - 1;
+ curve[i] = Math.tanh(x * 8);
+ }
+ distortion.curve = curve;
+ audioEffectNodes.push(distortion);
+ }
+ let previousNode = audioSource;
+ audioEffectNodes.forEach(node => {
+ previousNode.connect(node);
+ previousNode = node;
+ });
+ previousNode.connect(audioCtx.destination);
+ }
+ function playAudio() {
+ if (!audioEl.paused || playRequest) return;
+ const request = audioEl.play();
+ playRequest = request;
+ request.then(() => {
+ if (playRequest !== request) return;
+ document.getElementById("playerDisc").classList.add("spinning");
+ document.getElementById("playPauseBtn").textContent = "Pausar";
+ syncMiniPlayer();
+ }).catch(error => {
+ if (playRequest !== request) return;
+ document.getElementById("playerDisc").classList.remove("spinning");
+ document.getElementById("playPauseBtn").textContent = "Tocar";
+ syncMiniPlayer();
+ if (error.name !== "AbortError") alert("Nao foi possivel reproduzir este audio.");
+ }).then(() => {
+ if (playRequest === request) playRequest = null;
+ });
+ }
+ function renderMural() {
+ const q = document.getElementById("searchInput").value.toLowerCase();
+ const filtered = cds.filter(c => c.title.toLowerCase().includes(q) ||
+c.author.toLowerCase().includes(q));
+ const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+ if (page > totalPages) page = totalPages;
+ const slice = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+ const canvas = document.getElementById("freeCanvas");
+ canvas.innerHTML = "";
+ const cols = 7;
+ const rows = Math.ceil(slice.length / cols);
+ canvas.style.minHeight = Math.max(360, rows * 205) + "px";
+ if (slice.length === 0) {
+ const empty = document.createElement("div");
+ empty.className = "empty-state";
+ const message = document.createElement("p");
+ message.textContent = cds.length === 0 ? "O mural esta vazio. Publique o primeiro CD da resenha." : "Nenhum CD combina com essa busca.";
+ const addButton = document.createElement("button");
+ addButton.className = "btn btn-primary";
+ addButton.textContent = "Publicar um CD";
+ addButton.addEventListener("click", () => {
+ document.getElementById("mAuthor").value = currentUser.nickname;
+ openModal("modalAdd");
+ });
+ empty.append(message, addButton);
+ canvas.appendChild(empty);
+ }
+ slice.forEach((cd, idx) => {
+ const col = idx % cols;
+ const row = Math.floor(idx / cols);
+ const jitterX = ((idx * 37) % 25) - 12;
+ const jitterY = ((idx * 53) % 24) - 12;
+ const leftPct = col * 13.8 + 1;
+ const topPx = row * 205 + 18 + jitterY;
+ const node = document.createElement("div");
+ node.className = "cd-node" + (cd.audio ? " has-audio" : "") + (litSet.has(cd.id) ? " lit" : "") +
+(activeCd && activeCd.id === cd.id && !audioEl.paused ? " playing" : "") + (mysteryId === cd.id ? " mystery-glow" : "");
+ node.dataset.cdId = cd.id;
+ node.tabIndex = 0;
+ node.setAttribute("role", "button");
+ node.setAttribute("aria-label", cd.audio ? "Tocar " + cd.title + ", de " + cd.author : cd.title + ", sem audio");
+ node.style.left = "calc(" + leftPct + "% + " + jitterX + "px)";
+ node.style.top = topPx + "px";
+ node.style.setProperty("--ry", ((idx % 2 === 0 ? -1 : 1) * 7) + "deg");
+ const artStyle = cd.cover ? "" : "background:" + (cd.grad || GRADS[0]) + ";";
+ const imgTag = cd.cover ? "<img src='" + cd.cover + "' alt='capa'>" : "";
+ node.innerHTML =
+ "<div class='disc-art' style='" + artStyle + "'>" +
+ imgTag +
+ "<div class='disc-hole'></div>" +
+ "<span class='disc-emoji'>" + (cd.emoji || " ") + "</span>" +
+ "</div>" +
+ "<div class='cd-meta'>" +
+ "<div class='cd-title'></div>" +
+ "<button type='button' class='cd-author artist-link'></button>" +
+ "<div class='cd-social'> " + (cd.listeners || 1) + " na resenha</div>" +
+ "</div>";
+ node.querySelector(".cd-title").textContent = cd.title;
+ node.querySelector(".cd-author").textContent = cd.author;
+ node.querySelector(".cd-social").textContent = (cd.listeners || 1) + " na resenha";
+ node.querySelector(".cd-author").addEventListener("click", event => {
+ event.stopPropagation();
+ openArtistByName(cd.author);
+ });
+ node.addEventListener("mouseenter", () => {
+ discoverCd(cd);
+ node.classList.add("lit");
+ });
+ node.addEventListener("focus", () => {
+ discoverCd(cd);
+ node.classList.add("lit");
+ });
+ node.addEventListener("click", () => {
+ discoverCd(cd);
+ if (!cd.audio) {
+ showToast("Este CD ainda nao possui audio.");
+ return;
+ }
+ openPlayer(cd);
+ });
+ node.addEventListener("keydown", event => {
+ if (event.target !== node) return;
+ if (event.key === "Enter" || event.key === " ") {
+ event.preventDefault();
+ node.click();
+ }
+ });
+ canvas.appendChild(node);
+ });
+ document.getElementById("pageLabel").textContent = "Pagina " + page + " de " + totalPages;
+ document.getElementById("prevPage").disabled = page <= 1;
+ document.getElementById("nextPage").disabled = page >= totalPages;
+ updateDiscoveryProgress();
+ }
+ function openPlayer(cd) {
+ const sameTrack = activeCd && activeCd.id === cd.id && audioEl.src === cd.audio;
+ if (!sameTrack) {
+ audioEl.pause();
+ playRequest = null;
+ audioEl.currentTime = 0;
+ audioEl.src = cd.audio;
+ audioEl.load();
+ }
+ activeCd = cd;
+ if (!sameTrack) {
+ cd.listeners = (cd.listeners || 0) + 1;
+ }
+ document.getElementById("mural-view").style.display = "none";
+ document.getElementById("artists-view").style.display = "none";
+ document.getElementById("player-view").style.display = "block";
+ document.getElementById("pTitle").textContent = cd.title;
+ document.getElementById("pAuthor").textContent = cd.author;
+ document.getElementById("pListeners").textContent = " " + cd.listeners + " ouvindo na resenha";
+ const pDisc = document.getElementById("playerDisc");
+ pDisc.innerHTML = (cd.cover ? "<img src='" + cd.cover + "' alt='capa'>" : "") + "<div class='disc-hole'></div>";
+ pDisc.style.background = cd.cover ? "none" : (cd.grad || GRADS[0]);
+ audioEl.playbackRate = parseFloat(document.getElementById("speedSelect").value);
+ initAudioFx();
+ if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+ syncMiniPlayer();
+ if (audioEl.paused) {
+ playAudio();
+ }
+ }
+ document.getElementById("backToMural").onclick = () => {
+ document.getElementById("player-view").style.display = "none";
+ document.getElementById("artists-view").style.display = "none";
+ document.getElementById("mural-view").style.display = "block";
+ renderMural();
+ syncMiniPlayer();
+ };
+ document.getElementById("playPauseBtn").onclick = () => {
+ toggleAudioPlayback();
+ };
+ audioEl.onpause = () => {
+ document.getElementById("playerDisc").classList.remove("spinning");
+ if (!playRequest) document.getElementById("playPauseBtn").textContent = "Tocar";
+ syncMiniPlayer();
+ };
+ audioEl.onplay = () => {
+ document.getElementById("playerDisc").classList.add("spinning");
+ document.getElementById("playPauseBtn").textContent = "Pausar";
+ syncMiniPlayer();
+ };
+ function fmtTime(sec) {
+ if (!isFinite(sec)) return "0:00";
+ const m = Math.floor(sec / 60);
+ const s = Math.floor(sec % 60);
+ return m + ":" + (s < 10 ? "0" : "") + s;
+ }
+ function syncMiniPlayer() {
+ const mini = document.getElementById("miniPlayer");
+ const musicPageVisible = document.getElementById("player-view").style.display === "block";
+ if (!activeCd || musicPageVisible) {
+ mini.hidden = true;
+ return;
+ }
+ mini.hidden = false;
+ const cover = document.getElementById("miniCover");
+ cover.replaceChildren();
+ cover.style.background = activeCd.grad || GRADS[0];
+ if (activeCd.cover) {
+ const image = document.createElement("img");
+ image.src = activeCd.cover;
+ image.alt = "";
+ cover.appendChild(image);
+ }
+ document.getElementById("miniTitle").textContent = activeCd.title;
+ document.getElementById("miniOpenArtist").textContent = activeCd.author;
+ document.getElementById("miniPlayPause").textContent = audioEl.paused ? "▶" : "❚❚";
+ document.getElementById("miniPlayPause").setAttribute("aria-label", audioEl.paused ? "Tocar musica" : "Pausar musica");
+ const remaining = audioEl.duration ? Math.max(0, audioEl.duration - audioEl.currentTime) : 0;
+ document.getElementById("miniRemaining").textContent = "-" + fmtTime(remaining);
+ document.getElementById("miniSeek").value = audioEl.duration ? (audioEl.currentTime / audioEl.duration) * 100 : 0;
+ }
+ function toggleAudioPlayback() {
+ if (!activeCd) return;
+ if (playRequest) {
+ audioEl.pause();
+ playRequest = null;
+ document.getElementById("playerDisc").classList.remove("spinning");
+ document.getElementById("playPauseBtn").textContent = "Tocar";
+ syncMiniPlayer();
+ return;
+ }
+ if (audioEl.paused) {
+ initAudioFx();
+ if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+ playAudio();
+ } else {
+ audioEl.pause();
+ playRequest = null;
+ }
+ }
+ function showCurrentTrackPage() {
+ if (!activeCd) return;
+ document.getElementById("mural-view").style.display = "none";
+ document.getElementById("artists-view").style.display = "none";
+ document.getElementById("player-view").style.display = "block";
+ syncMiniPlayer();
+ }
+ document.getElementById("miniCover").onclick = showCurrentTrackPage;
+ document.getElementById("miniOpenPlayer").onclick = showCurrentTrackPage;
+ document.getElementById("miniOpenArtist").onclick = () => {
+ if (activeCd) openArtistByName(activeCd.author);
+ };
+ document.getElementById("pAuthor").onclick = () => {
+ if (activeCd) openArtistByName(activeCd.author);
+ };
+ document.getElementById("miniPlayPause").onclick = toggleAudioPlayback;
+ document.getElementById("miniSeek").oninput = event => {
+ if (audioEl.duration) audioEl.currentTime = (event.target.value / 100) * audioEl.duration;
+ };
+ audioEl.ontimeupdate = () => {
+ if (!audioEl.duration) return;
+ document.getElementById("seekBar").value = (audioEl.currentTime / audioEl.duration) * 100;
+ document.getElementById("timeElapsed").textContent = fmtTime(audioEl.currentTime);
+ document.getElementById("timeRemaining").textContent = "-" + fmtTime(audioEl.duration -
+audioEl.currentTime);
+ syncMiniPlayer();
+ };
+ audioEl.onloadedmetadata = syncMiniPlayer;
+ audioEl.ondurationchange = syncMiniPlayer;
+ audioEl.onended = () => {
+ playRequest = null;
+ document.getElementById("playPauseBtn").textContent = "Tocar";
+ syncMiniPlayer();
+ };
+ document.getElementById("seekBar").oninput = (e) => {
+ if (audioEl.duration) audioEl.currentTime = (e.target.value / 100) * audioEl.duration;
+ };
+ document.getElementById("speedSelect").onchange = (e) => {
+ audioEl.playbackRate = parseFloat(e.target.value);
+ };
+ document.getElementById("fxSelect").onchange = (e) => {
+ initAudioFx();
+ applyAudioEffect(e.target.value);
+ };
+ // Pilha 3D Interativa no Canto (Afasta cima e baixo ao passar o mouse)
+ const stackItems = [
+ { label: "Novo CD", grad: GRADS[0], action: () => {
+ document.getElementById("mAuthor").value = currentUser ? currentUser.nickname : "";
+ openModal("modalAdd");
+ } },
+ { label: "Perfil & Conta", grad: GRADS[1], action: () => { loadProfileUI();
+openModal("modalProfile"); } },
+ { label: "Playlists", grad: GRADS[2], action: () => { renderPlaylists();
+openModal("modalPlaylists"); } }
+ ];
+ function buildStack() {
+ const dock = document.getElementById("stackDock");
+ dock.innerHTML = "";
+ stackItems.forEach((item, i) => {
+ const el = document.createElement("div");
+ el.className = "stack-cd";
+ const baseY = -i * 34;
+ el.style.setProperty("--base-y", baseY + "px");
+ el.style.background = item.grad;
+ el.style.zIndex = 10 + i;
+ el.innerHTML = "<span>" + item.label + "</span>";
+ el.addEventListener("mouseenter", () => {
+ document.querySelectorAll(".stack-cd").forEach((other, j) => {
+ const oy = -j * 34;
+ if (j > i) other.style.transform = "translateY(" + (oy - 32) + "px) perspective(500px) rotateX(52deg)";
+ else if (j < i) other.style.transform = "translateY(" + (oy + 28) + "px) perspective(500px) rotateX(52deg)";
+ else other.style.transform = "translateY(" + oy + "px) perspective(500px) rotateX(18deg) scale(1.12)";
+ });
+ });
+ el.addEventListener("mouseleave", () => {
+ document.querySelectorAll(".stack-cd").forEach((other, j) => {
+ const oy = -j * 34;
+ other.style.transform = "translateY(" + oy + "px) perspective(500px) rotateX(52deg)";
+ });
+ });
+ el.addEventListener("click", item.action);
+ dock.appendChild(el);
+ });
+ }
+ function openModal(id) { document.getElementById(id).classList.add("open"); }
+ function closeModals() { document.querySelectorAll(".modal-bg").forEach(m => m.classList.remove("open")); }
+ document.getElementById("saveCdBtn").onclick = async () => {
+ const title = document.getElementById("mTitle").value.trim();
+ if (!title) { alert("Preencha o nome da musica."); return; }
+ const audioFile = document.getElementById("mAudioFile").files[0];
+ const coverFile = document.getElementById("mCoverFile").files[0];
+ const saveButton = document.getElementById("saveCdBtn");
+ saveButton.disabled = true;
+ try {
+ const [audioData, coverData] = await Promise.all([
+ audioFile ? readFileAsDataURL(audioFile) : Promise.resolve(""),
+ coverFile ? readFileAsDataURL(coverFile) : Promise.resolve("")
+ ]);
+ const result = await apiRequest("/api/tracks", {
+ method: "POST",
+ body: JSON.stringify({ title, audio: audioData, cover: coverData })
+ });
+ const newCd = toClientTrack(result.track, 0);
+ cds.unshift(newCd);
+ registeredArtists = (await apiRequest("/api/artists")).artists;
+ document.getElementById("mTitle").value = "";
+ document.getElementById("mAudioFile").value = "";
+ document.getElementById("mCoverFile").value = "";
+ closeModals();
+ renderMural();
+ renderArtistDirectory();
+ showToast("Musica publicada no seu perfil.");
+ } catch (error) {
+ showToast(error.message);
+ } finally {
+ saveButton.disabled = false;
+ }
+ };
+ // Perfil, Google, 2FA e Cartoes
+ document.querySelectorAll(".tab-btn").forEach(btn => {
+ btn.onclick = () => {
+ document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+ document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+ btn.classList.add("active");
+ document.getElementById(btn.dataset.tab).classList.add("active");
+ };
+ });
+ function normalizeArtistName(name) {
+ return String(name || "").trim().toLocaleLowerCase();
+ }
+ function toClientTrack(track, index) {
+ return {
+ id: track.id,
+ title: track.title,
+ author: track.author,
+ audio: track.audioUrl ? new URL(track.audioUrl, window.location.href).href : "",
+ cover: track.coverUrl ? new URL(track.coverUrl, window.location.href).href : "",
+ emoji: " ",
+ grad: GRADS[index % GRADS.length],
+ listeners: 1
+ };
+ }
+ function setArtistAvatar(element, artist) {
+ element.textContent = "";
+ if (artist.avatarUrl) {
+ const image = document.createElement("img");
+ image.className = "artist-avatar-photo";
+ image.src = new URL(artist.avatarUrl, window.location.href).href;
+ image.alt = "Foto de " + artist.name;
+ element.appendChild(image);
+ } else {
+ element.textContent = (artist.name || artist.nickname || "A").trim().charAt(0).toUpperCase();
+ }
+ }
+ function renderArtistDirectory() {
+ const directory = document.getElementById("artistDirectory");
+ directory.innerHTML = "";
+ const artists = registeredArtists;
+ if (artists.length === 0) {
+ const empty = document.createElement("p");
+ empty.className = "muted-copy";
+ empty.textContent = "Ainda nao ha artistas. Publique uma musica ou preencha seu perfil.";
+ directory.appendChild(empty);
+ return;
+ }
+ artists.forEach(artist => {
+ const card = document.createElement("button");
+ card.className = "artist-card";
+ card.type = "button";
+ const avatar = document.createElement("div");
+ avatar.className = "artist-avatar";
+ setArtistAvatar(avatar, artist);
+ const info = document.createElement("div");
+ const name = document.createElement("strong");
+ name.textContent = artist.name;
+ const detail = document.createElement("p");
+ detail.className = "muted-copy";
+ detail.textContent = "@" + artist.nickname + " · " + artist.trackCount + " musica(s)";
+ info.append(name, detail);
+ card.append(avatar, info);
+ card.addEventListener("click", () => openArtistProfile(artist.id));
+ directory.appendChild(card);
+ });
+ }
+ async function openArtistProfile(artistId) {
+ try {
+ const data = await apiRequest("/api/artists/" + encodeURIComponent(artistId));
+ const artist = data.artist;
+ document.getElementById("artistDirectoryView").hidden = true;
+ document.getElementById("artistProfileView").hidden = false;
+ document.getElementById("artistProfileAvatar").className = "artist-avatar";
+ setArtistAvatar(document.getElementById("artistProfileAvatar"), artist);
+ document.getElementById("artistDisplayName").textContent = artist.name;
+ document.getElementById("artistNickname").textContent = "@" + artist.nickname;
+ const playlistBox = document.getElementById("artistPlaylistList");
+ playlistBox.innerHTML = "";
+ if (data.playlists.length === 0) {
+ const emptyPlaylist = document.createElement("p");
+ emptyPlaylist.className = "muted-copy";
+ emptyPlaylist.textContent = "Nenhuma playlist cadastrada para este perfil.";
+ playlistBox.appendChild(emptyPlaylist);
+ }
+ data.playlists.forEach(playlist => {
+ const item = document.createElement("div");
+ item.className = "artist-playlist";
+ const name = document.createElement("strong");
+ name.textContent = playlist.name;
+ const info = document.createElement("div");
+ const trackNames = document.createElement("p");
+ trackNames.className = "muted-copy";
+ trackNames.textContent = playlist.tracks.length ? playlist.tracks.map(track => track.title).join(", ") : "Playlist vazia";
+ const detail = document.createElement("span");
+ detail.className = "muted-copy";
+ detail.textContent = playlist.tracks.length + " musica(s)";
+ info.append(name, trackNames);
+ item.append(info, detail);
+ playlistBox.appendChild(item);
+ });
+ const trackBox = document.getElementById("artistTrackList");
+ trackBox.innerHTML = "";
+ if (data.tracks.length === 0) {
+ const emptyTracks = document.createElement("p");
+ emptyTracks.className = "muted-copy";
+ emptyTracks.textContent = "Este artista ainda nao publicou musicas.";
+ trackBox.appendChild(emptyTracks);
+ }
+ data.tracks.forEach((track, index) => {
+ const cd = toClientTrack(track, index);
+ const item = document.createElement("div");
+ item.className = "artist-track";
+ const title = document.createElement("span");
+ title.textContent = cd.title;
+ const play = document.createElement("button");
+ play.className = "btn";
+ play.textContent = cd.audio ? "Ouvir" : "Sem audio";
+ play.disabled = !cd.audio;
+ play.addEventListener("click", () => openPlayer(cd));
+ item.append(title, play);
+ trackBox.appendChild(item);
+ });
+ } catch (error) {
+ showToast(error.message);
+ }
+ }
+ function showArtistDirectory() {
+ document.getElementById("mural-view").style.display = "none";
+ document.getElementById("player-view").style.display = "none";
+ document.getElementById("artists-view").style.display = "block";
+ document.getElementById("artistDirectoryView").hidden = false;
+ document.getElementById("artistProfileView").hidden = true;
+ renderArtistDirectory();
+ syncMiniPlayer();
+ }
+ function openArtistByName(name) {
+ const normalized = normalizeArtistName(name);
+ const artist = registeredArtists.find(item =>
+ normalizeArtistName(item.nickname) === normalized || normalizeArtistName(item.name) === normalized
+ );
+ if (!artist) {
+ showToast("Artista nao encontrado.");
+ return;
+ }
+ showArtistDirectory();
+ openArtistProfile(artist.id);
+ }
+ document.getElementById("openArtistsBtn").onclick = showArtistDirectory;
+ document.getElementById("backArtistsToMural").onclick = () => {
+ document.getElementById("artists-view").style.display = "none";
+ document.getElementById("mural-view").style.display = "block";
+ syncMiniPlayer();
+ };
+ document.getElementById("backToArtistDirectory").onclick = () => {
+ document.getElementById("artistProfileView").hidden = true;
+ document.getElementById("artistDirectoryView").hidden = false;
+ };
+ function loadProfileUI() {
+ document.getElementById("profName").value = profile.name || "";
+ document.getElementById("profNickname").value = profile.nickname || "";
+ document.getElementById("profEmail").value = profile.email || "";
+ renderCards();
+ }
+ document.getElementById("saveProfBtn").onclick = async () => {
+ profile.name = document.getElementById("profName").value;
+ profile.nickname = document.getElementById("profNickname").value.trim();
+ const avatarFile = document.getElementById("profAvatar").files[0];
+ try {
+ const avatar = avatarFile ? await readFileAsDataURL(avatarFile) : "";
+ const result = await apiRequest("/api/profile", {
+ method: "PUT",
+ body: JSON.stringify({ name: profile.name, nickname: profile.nickname, avatar })
+ });
+ profile = Object.assign({}, profile, result.user, { avatar: result.user.avatarUrl });
+ currentUser = result.user;
+ document.getElementById("accountName").textContent = "@" + currentUser.nickname;
+ const [trackData, artistData] = await Promise.all([
+ apiRequest("/api/tracks"),
+ apiRequest("/api/artists")
+ ]);
+ cds = trackData.tracks.map(toClientTrack);
+ registeredArtists = artistData.artists;
+ renderMural();
+ renderArtistDirectory();
+ showToast("Perfil atualizado.");
+ } catch (error) {
+ showToast(error.message);
+ }
+ };
+ function renderCards() {
+ const list = document.getElementById("cardsList");
+ list.innerHTML = "";
+ (profile.cards || []).forEach((c, idx) => {
+ const div = document.createElement("div");
+ div.className = "card-item";
+ div.innerHTML = "<span>•••• " + c.last4 + " (" + c.holder + ")</span><button class='btn' onclick='removeCard(" + idx + ")'>Remover</button>";
+ list.appendChild(div);
+ });
+ }
+ window.removeCard = (idx) => {
+ profile.cards.splice(idx, 1);
+ renderCards();
+ };
+ document.getElementById("addCardBtn").onclick = () => {
+ const num = document.getElementById("cardNum").value.replace(/\s+/g, "");
+ const holder = document.getElementById("cardHolder").value.trim();
+ if (num.length < 4 || !holder) { alert("Preencha os dados do cartao."); return; }
+ profile.cards = profile.cards || [];
+ profile.cards.push({ last4: num.slice(-4), holder });
+ document.getElementById("cardNum").value = "";
+ document.getElementById("cardHolder").value = "";
+ renderCards();
+ };
+ // Playlists
+ function renderPlaylists() {
+ const box = document.getElementById("playlistsContainer");
+ box.innerHTML = "";
+ playlists.forEach((pl, i) => {
+ const div = document.createElement("div");
+ div.className = "card-item";
+ const label = document.createElement("span");
+ const name = document.createElement("strong");
+ name.textContent = pl.name;
+ label.append(name, document.createTextNode(" (" + pl.items.length + " musicas)"));
+ const remove = document.createElement("button");
+ remove.className = "btn";
+ remove.textContent = "Excluir";
+ remove.addEventListener("click", () => {
+ playlists.splice(i, 1);
+ renderPlaylists();
+ persistPlaylists();
+ });
+ div.append(label, remove);
+ box.appendChild(div);
+ });
+ }
+ async function persistPlaylists() {
+ try {
+ await apiRequest("/api/playlists", {
+ method: "POST",
+ body: JSON.stringify({ playlists })
+ });
+ } catch (error) {
+ showToast(error.message);
+ }
+ }
+ document.getElementById("createPlBtn").onclick = () => {
+ const name = document.getElementById("newPlName").value.trim();
+ if (!name) return;
+ playlists.push({ name, items: [] });
+ document.getElementById("newPlName").value = "";
+ renderPlaylists();
+ persistPlaylists();
+ };
+ document.getElementById("addToPlaylistBtn").onclick = () => {
+ if (!activeCd) return;
+ if (playlists.length === 0) {
+ playlists.push({ name: "Favoritas da Resenha", items: [activeCd.id] });
+ } else if (!playlists[0].items.includes(activeCd.id)) {
+ playlists[0].items.push(activeCd.id);
+ }
+ persistPlaylists();
+ showToast("Adicionada a playlist: " + playlists[0].name);
+ };
+ document.getElementById("mysteryBtn").onclick = () => {
+ const q = document.getElementById("searchInput").value.toLowerCase();
+ const candidates = cds.filter(cd => cd.title.toLowerCase().includes(q) || cd.author.toLowerCase().includes(q));
+ if (candidates.length === 0) {
+ showToast("Nenhum CD encontrado para essa busca.");
+ return;
+ }
+ const index = Math.floor(Math.random() * candidates.length);
+ const pick = candidates[index];
+ mysteryId = pick.id;
+ page = Math.floor(index / PER_PAGE) + 1;
+ discoverCd(pick);
+ renderMural();
+ requestAnimationFrame(() => {
+ const node = document.querySelector("[data-cd-id='" + pick.id + "']");
+ if (node) {
+ node.scrollIntoView({ behavior: "smooth", block: "center" });
+ node.classList.add("lit");
+ }
+ });
+ showToast("Achado surpresa: " + pick.title);
+ };
+ document.getElementById("searchInput").oninput = () => { page = 1; renderMural(); };
+ document.getElementById("prevPage").onclick = () => { if (page > 1) { page--; renderMural(); } };
+ document.getElementById("nextPage").onclick = () => { page++; renderMural(); };
+ function supabaseBaseUrl() {
+ if (!SUPABASE_URL.trim() || !SUPABASE_KEY.trim()) {
+ throw new Error("Configure SUPABASE_URL e SUPABASE_KEY no inicio do script em main.html.");
+ }
+ let parsed;
+ try {
+ parsed = new URL(SUPABASE_URL.trim());
+ } catch (error) {
+ throw new Error("SUPABASE_URL nao e uma URL valida.");
+ }
+ if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
+ throw new Error("Use uma URL HTTPS para o projeto Supabase.");
+ }
+ return parsed.origin;
+ }
+ async function supabaseFetch(path, options, accessToken) {
+ const baseUrl = supabaseBaseUrl();
+ const request = options || {};
+ const headers = Object.assign({ apikey: SUPABASE_KEY.trim() }, request.headers || {});
+ if (accessToken) headers.Authorization = "Bearer " + accessToken;
+ let body = request.body;
+ if (body !== undefined && body !== null && !(body instanceof Blob) && typeof body !== "string") {
+ headers["Content-Type"] = "application/json";
+ body = JSON.stringify(body);
+ }
+ let response;
+ try {
+ response = await fetch(baseUrl + path, {
+ method: request.method || "GET",
+ headers,
+ body
+ });
+ } catch (error) {
+ throw new Error("Nao foi possivel conectar ao Supabase: " + error.message);
+ }
+ const text = await response.text();
+ let data = null;
+ if (text) {
+ try {
+ data = JSON.parse(text);
+ } catch (error) {
+ if (response.ok) throw new Error("O Supabase retornou uma resposta invalida.");
+ data = { message: text };
+ }
+ }
+ if (!response.ok) {
+ const message = data && (data.message || data.msg || data.error_description || data.error || data.details);
+ throw new Error(message || "A requisicao ao Supabase falhou (" + response.status + ").");
+ }
+ return data;
+ }
+ function loadSupabaseSession() {
+ if (sessionLoaded) return supabaseSession;
+ const stored = localStorage.getItem(SUPABASE_SESSION_KEY);
+ if (stored) {
+ try {
+ supabaseSession = JSON.parse(stored);
+ } catch (error) {
+ localStorage.removeItem(SUPABASE_SESSION_KEY);
+ throw new Error("A sessao salva esta invalida. Entre novamente na sua conta.");
+ }
+ }
+ sessionLoaded = true;
+ return supabaseSession;
+ }
+ function saveSupabaseSession(session) {
+ if (!session || !session.access_token || !session.refresh_token) {
+ throw new Error("O Supabase nao retornou uma sessao valida.");
+ }
+ supabaseSession = Object.assign({}, session, {
+ expires_at: session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600)
+ });
+ sessionLoaded = true;
+ localStorage.setItem(SUPABASE_SESSION_KEY, JSON.stringify(supabaseSession));
+ }
+ function clearSupabaseSession() {
+ supabaseSession = null;
+ sessionLoaded = true;
+ localStorage.removeItem(SUPABASE_SESSION_KEY);
+ }
+ async function getSupabaseAccessToken() {
+ const session = loadSupabaseSession();
+ if (!session) return null;
+ if (session.access_token && Number(session.expires_at) > Math.floor(Date.now() / 1000) + 60) {
+ return session.access_token;
+ }
+ if (!session.refresh_token) {
+ clearSupabaseSession();
+ return null;
+ }
+ const refreshed = await supabaseFetch("/auth/v1/token?grant_type=refresh_token", {
+ method: "POST",
+ body: { refresh_token: session.refresh_token }
+ }, null);
+ saveSupabaseSession(refreshed);
+ return supabaseSession.access_token;
+ }
+ async function supabaseApi(path, options, requireAuth) {
+ const token = requireAuth ? await getSupabaseAccessToken() : null;
+ if (requireAuth && !token) throw new Error("Entre na sua conta para continuar.");
+ return supabaseFetch(path, options, token);
+ }
+ function parseApiBody(request) {
+ if (request.body === undefined || request.body === null) return {};
+ return typeof request.body === "string" ? JSON.parse(request.body) : request.body;
+ }
+ function mapProfileRow(row, email) {
+ return {
+ id: row.id,
+ name: row.name,
+ nickname: row.nickname,
+ email: email || "",
+ avatarUrl: row.avatar_url || "",
+ createdAt: row.created_at
+ };
+ }
+ async function fetchProfileRow(userId, authenticated) {
+ const rows = await supabaseApi(
+ "/rest/v1/profiles?select=id,name,nickname,avatar_url,created_at&id=eq." + encodeURIComponent(userId) + "&limit=1",
+ {},
+ authenticated
+ );
+ if (!rows.length) throw new Error("Perfil nao encontrado. Confira se o SQL de configuracao foi executado no Supabase.");
+ return rows[0];
+ }
+ async function mapAuthUser(authUser) {
+ const profileRow = await fetchProfileRow(authUser.id, true);
+ return mapProfileRow(profileRow, authUser.email);
+ }
+ async function fetchAuthenticatedSupabaseUser() {
+ const token = await getSupabaseAccessToken();
+ if (!token) throw new Error("Entre na sua conta para continuar.");
+ return supabaseFetch("/auth/v1/user", {}, token);
+ }
+ async function fetchTrackRows(userId) {
+ let query = "/rest/v1/tracks?select=id,user_id,title,audio_url,cover_url,created_at,profiles(name,nickname)&order=created_at.desc&limit=500";
+ if (userId) query += "&user_id=eq." + encodeURIComponent(userId);
+ return supabaseApi(query, {}, false);
+ }
+ function mapTrackRow(row, fallbackAuthor) {
+ return {
+ id: row.id,
+ title: row.title,
+ author: row.profiles && row.profiles.nickname || fallbackAuthor || "",
+ artistId: row.user_id,
+ audioUrl: row.audio_url || "",
+ coverUrl: row.cover_url || "",
+ createdAt: row.created_at
+ };
+ }
+ async function fetchArtists() {
+ const [profiles, tracks] = await Promise.all([
+ supabaseApi("/rest/v1/profiles?select=id,name,nickname,avatar_url,created_at&order=nickname.asc", {}, false),
+ supabaseApi("/rest/v1/tracks?select=user_id&limit=5000", {}, false)
+ ]);
+ const counts = new Map();
+ tracks.forEach(track => counts.set(track.user_id, (counts.get(track.user_id) || 0) + 1));
+ return {
+ artists: profiles.map(row => Object.assign(mapProfileRow(row), {
+ trackCount: counts.get(row.id) || 0
+ }))
+ };
+ }
+ async function fetchArtist(artistId) {
+ const [profiles, tracks, playlists] = await Promise.all([
+ supabaseApi("/rest/v1/profiles?select=id,name,nickname,avatar_url,created_at&id=eq." + encodeURIComponent(artistId) + "&limit=1", {}, false),
+ fetchTrackRows(artistId),
+ supabaseApi("/rest/v1/playlists?select=id,name,playlist_tracks(track_id,tracks(title))&user_id=eq." + encodeURIComponent(artistId) + "&order=name.asc", {}, false)
+ ]);
+ if (!profiles.length) throw new Error("Artista nao encontrado.");
+ return {
+ artist: mapProfileRow(profiles[0]),
+ tracks: tracks.map(track => mapTrackRow(track)),
+ playlists: playlists.map(playlist => ({
+ id: playlist.id,
+ name: playlist.name,
+ tracks: (playlist.playlist_tracks || []).map(item => ({
+ id: item.track_id,
+ title: item.tracks && item.tracks.title || "Musica"
+ }))
+ }))
+ };
+ }
+ function dataUrlToBlob(dataUrl, maxBytes, label) {
+ const match = /^data:([a-z0-9.+/-]+);base64,([a-z0-9+/=]+)$/i.exec(dataUrl);
+ if (!match) throw new Error("Arquivo de " + label + " invalido.");
+ const binary = atob(match[2]);
+ if (binary.length > maxBytes) throw new Error("Arquivo de " + label + " excede o limite.");
+ const bytes = new Uint8Array(binary.length);
+ for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+ return new Blob([bytes], { type: match[1].toLowerCase() });
+ }
+ function storageExtension(mediaType) {
+ const extensions = {
+ "image/png": "png",
+ "image/jpeg": "jpg",
+ "image/webp": "webp",
+ "audio/mpeg": "mp3",
+ "audio/mp3": "mp3",
+ "audio/ogg": "ogg",
+ "audio/wav": "wav",
+ "audio/mp4": "m4a",
+ "audio/webm": "webm"
+ };
+ const extension = extensions[mediaType];
+ if (!extension) throw new Error("Formato de arquivo nao permitido.");
+ return extension;
+ }
+ function storageObjectPath(path) {
+ return path.split("/").map(encodeURIComponent).join("/");
+ }
+ async function uploadMedia(dataUrl, userId, folder, maxBytes, label) {
+ if (!dataUrl) return "";
+ const blob = dataUrlToBlob(dataUrl, maxBytes, label);
+ const filePath = userId + "/" + folder + "/" + crypto.randomUUID() + "." + storageExtension(blob.type);
+ await supabaseApi("/storage/v1/object/" + SUPABASE_BUCKET + "/" + storageObjectPath(filePath), {
+ method: "POST",
+ headers: { "Content-Type": blob.type, "x-upsert": "true" },
+ body: blob
+ }, true);
+ return supabaseBaseUrl() + "/storage/v1/object/public/" + SUPABASE_BUCKET + "/" + storageObjectPath(filePath);
+ }
+ function pendingAvatarStorageKey(email) {
+ return "projeto-resenha-pending-avatar:" + email.toLowerCase();
+ }
+ async function updateSupabaseProfile(body, user) {
+ if (!user) throw new Error("Entre na sua conta para alterar o perfil.");
+ const name = String(body.name || "").trim();
+ const nickname = String(body.nickname || "").trim();
+ if (!name || name.length > 80 || !nickname || nickname.length > 40) {
+ throw new Error("Informe nome e apelido (ate 80 e 40 caracteres).");
+ }
+ const changes = { name, nickname };
+ if (body.avatar) {
+ changes.avatar_url = await uploadMedia(body.avatar, user.id, "avatar", 1024 * 1024, "foto");
+ }
+ const rows = await supabaseApi(
+ "/rest/v1/profiles?id=eq." + encodeURIComponent(user.id) + "&select=id,name,nickname,avatar_url,created_at",
+ {
+ method: "PATCH",
+ headers: { Prefer: "return=representation" },
+ body: changes
+ },
+ true
+ );
+ if (!rows.length) throw new Error("O perfil nao foi atualizado.");
+ return { user: mapProfileRow(rows[0], user.email) };
+ }
+ async function createSupabaseAccount(body) {
+ const email = String(body.email || "").trim().toLowerCase();
+ const name = String(body.name || "").trim();
+ const nickname = String(body.nickname || "").trim();
+ const password = body.password;
+ if (!/^[a-z0-9._%+-]+@aluno\.ifsc\.edu\.br$/i.test(email)) {
+ throw new Error("Use um e-mail terminado em @aluno.ifsc.edu.br.");
+ }
+ if (!name || name.length > 80 || !nickname || nickname.length > 40) {
+ throw new Error("Informe nome e apelido (ate 80 e 40 caracteres).");
+ }
+ if (typeof password !== "string" || password.length < 12 || password.length > 128) {
+ throw new Error("A senha deve ter entre 12 e 128 caracteres.");
+ }
+ const redirectTo = encodeURIComponent(window.location.origin);
+ const result = await supabaseFetch("/auth/v1/signup?redirect_to=" + redirectTo, {
+ method: "POST",
+ body: { email, password, data: { name, nickname } }
+ }, null);
+ if (!result.user) throw new Error("O Supabase nao retornou os dados da conta.");
+ if (!result.session) {
+ if (body.avatar) localStorage.setItem(pendingAvatarStorageKey(email), body.avatar);
+ return { requiresEmailConfirmation: true };
+ }
+ saveSupabaseSession(result.session);
+ let user = await mapAuthUser(result.user);
+ if (body.avatar) {
+ user = (await updateSupabaseProfile({ name, nickname, avatar: body.avatar }, user)).user;
+ }
+ return { user };
+ }
+ async function signInSupabase(body) {
+ const email = String(body.email || "").trim().toLowerCase();
+ if (!/^[a-z0-9._%+-]+@aluno\.ifsc\.edu\.br$/i.test(email)) {
+ throw new Error("Use um e-mail terminado em @aluno.ifsc.edu.br.");
+ }
+ const result = await supabaseFetch("/auth/v1/token?grant_type=password", {
+ method: "POST",
+ body: { email, password: body.password }
+ }, null);
+ if (!result.user || !result.session) throw new Error("O Supabase nao retornou uma sessao valida.");
+ saveSupabaseSession(result.session);
+ let user = await mapAuthUser(result.user);
+ const pendingAvatarKey = pendingAvatarStorageKey(email);
+ const pendingAvatar = localStorage.getItem(pendingAvatarKey);
+ if (pendingAvatar) {
+ user = (await updateSupabaseProfile({
+ name: user.name,
+ nickname: user.nickname,
+ avatar: pendingAvatar
+ }, user)).user;
+ localStorage.removeItem(pendingAvatarKey);
+ }
+ return { user };
+ }
+ async function createSupabaseTrack(body) {
+ if (!currentUser) throw new Error("Entre na sua conta para publicar musicas.");
+ const id = crypto.randomUUID();
+ const audioUrl = await uploadMedia(body.audio || "", currentUser.id, id + "/audio", 8 * 1024 * 1024, "audio");
+ const coverUrl = await uploadMedia(body.cover || "", currentUser.id, id + "/cover", 2 * 1024 * 1024, "capa");
+ const rows = await supabaseApi(
+ "/rest/v1/tracks?select=id,user_id,title,audio_url,cover_url,created_at",
+ {
+ method: "POST",
+ headers: { Prefer: "return=representation" },
+ body: {
+ id,
+ user_id: currentUser.id,
+ title: String(body.title || "").trim(),
+ audio_url: audioUrl || null,
+ cover_url: coverUrl || null
+ }
+ },
+ true
+ );
+ if (!rows.length) throw new Error("A musica nao foi salva.");
+ return { track: mapTrackRow(rows[0], currentUser.nickname) };
+ }
+ async function apiRequest(path, options) {
+ const request = options || {};
+ const method = (request.method || "GET").toUpperCase();
+ const body = parseApiBody(request);
+ if (path === "/api/me") {
+ supabaseBaseUrl();
+ const token = await getSupabaseAccessToken();
+ if (!token) return { user: null };
+ const authUser = await supabaseFetch("/auth/v1/user", {}, token);
+ return { user: await mapAuthUser(authUser) };
+ }
+ if (path === "/api/register" && method === "POST") return createSupabaseAccount(body);
+ if (path === "/api/login" && method === "POST") return signInSupabase(body);
+ if (path === "/api/logout" && method === "POST") {
+ const token = await getSupabaseAccessToken();
+ if (token) await supabaseFetch("/auth/v1/logout", { method: "POST" }, token);
+ clearSupabaseSession();
+ return { ok: true };
+ }
+ if (path === "/api/artists" && method === "GET") return fetchArtists();
+ if (path.startsWith("/api/artists/") && method === "GET") {
+ return fetchArtist(decodeURIComponent(path.slice("/api/artists/".length)));
+ }
+ if (path === "/api/tracks" && method === "GET") {
+ const tracks = await fetchTrackRows();
+ return { tracks: tracks.map(track => mapTrackRow(track)) };
+ }
+ if (path === "/api/tracks" && method === "POST") return createSupabaseTrack(body);
+ if (path === "/api/playlists" && method === "GET") {
+ const owner = currentUser || await mapAuthUser(await fetchAuthenticatedSupabaseUser());
+ const rows = await supabaseApi(
+ "/rest/v1/playlists?select=id,name,playlist_tracks(track_id)&user_id=eq." + encodeURIComponent(owner.id) + "&order=name.asc",
+ {},
+ true
+ );
+ return {
+ playlists: rows.map(playlist => ({
+ id: playlist.id,
+ name: playlist.name,
+ items: (playlist.playlist_tracks || []).map(item => item.track_id)
+ }))
+ };
+ }
+ if (path === "/api/playlists" && method === "POST") {
+ if (!Array.isArray(body.playlists) || body.playlists.length > 100) throw new Error("Lista de playlists invalida.");
+ const safePlaylists = body.playlists.map(playlist => {
+ if (!playlist || typeof playlist.name !== "string" || !playlist.name.trim() || playlist.name.length > 80 ||
+ !Array.isArray(playlist.items) || playlist.items.length > 500) {
+ throw new Error("Nome ou musicas da playlist invalidos.");
+ }
+ return { name: playlist.name.trim(), items: playlist.items };
+ });
+ await supabaseApi("/rest/v1/rpc/save_user_playlists", {
+ method: "POST",
+ body: { p_playlists: safePlaylists }
+ }, true);
+ return { ok: true };
+ }
+ if (path === "/api/profile" && method === "PUT") {
+ return updateSupabaseProfile(body, currentUser);
+ }
+ throw new Error("Rota nao suportada pelo cliente Supabase: " + method + " " + path);
+ }
+ function readFileAsDataURL(file) {
+ return new Promise((resolve, reject) => {
+ const reader = new FileReader();
+ reader.onload = () => {
+ if (typeof reader.result === "string") resolve(reader.result);
+ else reject(new Error("Nao foi possivel ler o arquivo."));
+ };
+ reader.onerror = () => reject(new Error("Erro ao ler o arquivo."));
+ reader.readAsDataURL(file);
+ });
+ }
+ function setAuthMode(mode) {
+ const showLogin = mode === "login";
+ document.getElementById("loginForm").hidden = !showLogin;
+ document.getElementById("registerForm").hidden = showLogin;
+ document.getElementById("showLogin").classList.toggle("active", showLogin);
+ document.getElementById("showRegister").classList.toggle("active", !showLogin);
+ document.getElementById("authError").textContent = "";
+ }
+ async function enterApp(user) {
+ const [trackData, playlistData, artistData] = await Promise.all([
+ apiRequest("/api/tracks"),
+ apiRequest("/api/playlists"),
+ apiRequest("/api/artists")
+ ]);
+ currentUser = user;
+ profile = {
+ name: user.name,
+ nickname: user.nickname,
+ email: user.email,
+ avatar: user.avatarUrl || "",
+ cards: []
+ };
+ cds = trackData.tracks.map(toClientTrack);
+ playlists = playlistData.playlists;
+ registeredArtists = artistData.artists;
+ const savedDiscoveries = JSON.parse(localStorage.getItem("resenha_discoveries_" + user.id) || "[]");
+ litSet = new Set(Array.isArray(savedDiscoveries) ? savedDiscoveries : []);
+ document.getElementById("accountName").textContent = "@" + user.nickname;
+ document.getElementById("appShell").hidden = false;
+ document.getElementById("authView").hidden = true;
+ page = 1;
+ renderMural();
+ renderArtistDirectory();
+ }
+ function showAuthError(message) {
+ document.getElementById("authError").textContent = message;
+ }
+ document.getElementById("showLogin").onclick = () => setAuthMode("login");
+ document.getElementById("showRegister").onclick = () => setAuthMode("register");
+ document.getElementById("loginForm").addEventListener("submit", async event => {
+ event.preventDefault();
+ const submit = event.currentTarget.querySelector("button[type='submit']");
+ submit.disabled = true;
+ try {
+ const result = await apiRequest("/api/login", {
+ method: "POST",
+ body: JSON.stringify({
+ email: document.getElementById("loginEmail").value.trim().toLowerCase(),
+ password: document.getElementById("loginPassword").value
+ })
+ });
+ await enterApp(result.user);
+ } catch (error) {
+ showAuthError(error.message);
+ } finally {
+ submit.disabled = false;
+ }
+ });
+ document.getElementById("registerForm").addEventListener("submit", async event => {
+ event.preventDefault();
+ const submit = event.currentTarget.querySelector("button[type='submit']");
+ submit.disabled = true;
+ try {
+ const avatarFile = document.getElementById("registerAvatar").files[0];
+ const avatar = avatarFile ? await readFileAsDataURL(avatarFile) : "";
+ const result = await apiRequest("/api/register", {
+ method: "POST",
+ body: JSON.stringify({
+ name: document.getElementById("registerName").value.trim(),
+ nickname: document.getElementById("registerNickname").value.trim(),
+ email: document.getElementById("registerEmail").value.trim().toLowerCase(),
+ password: document.getElementById("registerPassword").value,
+ avatar
+ })
+ });
+ if (result.requiresEmailConfirmation) {
+ event.currentTarget.reset();
+ setAuthMode("login");
+ showAuthError("Conta criada. Confirme o link enviado ao seu e-mail IFSC e depois entre.");
+ return;
+ }
+ if (!result.user) throw new Error("O Supabase nao retornou os dados da conta.");
+ await enterApp(result.user);
+ event.currentTarget.reset();
+ } catch (error) {
+ showAuthError(error.message);
+ } finally {
+ submit.disabled = false;
+ }
+ });
+ document.getElementById("logoutBtn").onclick = async () => {
+ try {
+ await apiRequest("/api/logout", { method: "POST", body: "{}" });
+ audioEl.pause();
+ playRequest = null;
+ audioEl.removeAttribute("src");
+ audioEl.load();
+ activeCd = null;
+ cds = [];
+ playlists = [];
+ registeredArtists = [];
+ currentUser = null;
+ document.getElementById("appShell").hidden = true;
+ document.getElementById("authView").hidden = false;
+ document.getElementById("loginForm").reset();
+ document.getElementById("registerForm").reset();
+ setAuthMode("login");
+ } catch (error) {
+ showToast(error.message);
+ }
+ };
+ async function initializeAuth() {
+ try {
+ const result = await apiRequest("/api/me");
+ if (result.user) await enterApp(result.user);
+ } catch (error) {
+ showAuthError(error.message);
+ }
+ }
+ buildStack();
+ renderMural();
+ initializeAuth();
+</script>
+</body>
+</html>
