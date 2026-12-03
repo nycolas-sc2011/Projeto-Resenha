@@ -1309,6 +1309,17 @@ openModal("modalPlaylists"); } }
  }
  if (!response.ok) {
  const message = data && (data.message || data.msg || data.error_description || data.error || data.details);
+ const errorDetails = [
+ message,
+ data && data.code,
+ data && data.error_code
+ ].filter(Boolean).join(" ").toLowerCase();
+ if (response.status === 429 && /email.*rate.?limit|rate.?limit.*email|over_email_send_rate_limit/.test(errorDetails)) {
+ throw new Error("O limite de e-mails do Supabase foi atingido. Com o SMTP padrao, sao 2 envios por hora por projeto. Nao tente criar a conta repetidamente: confira a caixa de entrada e o spam; se nao chegou a confirmacao, aguarde ou configure um SMTP proprio no Supabase.");
+ }
+ if (response.status === 429) {
+ throw new Error("O Supabase recebeu muitas tentativas. Aguarde um pouco antes de tentar novamente.");
+ }
  throw new Error(message || "A requisicao ao Supabase falhou (" + response.status + ").");
  }
  return data;
