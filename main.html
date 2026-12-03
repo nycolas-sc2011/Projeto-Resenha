@@ -176,6 +176,22 @@ rgba(255,255,255,0.18) 100%);
  .stack-cd span {
  background: rgba(11,11,15,0.82); padding: 3px 7px; border-radius: 6px;
  }
+ .cursor-beam {
+ position: fixed; z-index: 9999; top: 0; left: 0; width: 28px; height: 36px;
+ pointer-events: none; opacity: 0; transform: translate(-2px,-2px);
+ filter: drop-shadow(0 0 8px #c084fc) drop-shadow(0 0 18px #a855f7);
+ transition: opacity 120ms ease;
+ }
+ .cursor-beam::before {
+ content: ""; position: absolute; inset: 0;
+ clip-path: polygon(0 0, 0 100%, 28% 76%, 46% 100%, 61% 92%, 43% 70%, 82% 68%);
+ background: linear-gradient(145deg, #fff 0%, #e9d5ff 38%, #a855f7 100%);
+ }
+ .cursor-beam.active { opacity: 1; }
+ @media (hover: hover) and (pointer: fine) {
+ body.cursor-beam-enabled, body.cursor-beam-enabled * { cursor: none !important; }
+ }
+ @media (prefers-reduced-motion: reduce) { .cursor-beam { transition: none; } }
  /* Página da Música (Player Circular sem distorção + Efeitos) */
  #player-view {
  display: none; max-width: 680px; margin: 36px auto 120px; padding: 28px;
@@ -231,27 +247,58 @@ rgba(255,255,255,0.18) 100%);
  .auth-card > .muted-copy { margin-bottom: 20px; }
  .auth-card .btn-primary { width: 100%; }
  .auth-error { min-height: 1.4em; margin-top: 12px; color: #fca5a5; font-size: 0.9rem; }
- .game-entry { display: grid; justify-items: center; gap: 8px; margin-top: 18px; color: var(--muted); font-size: 0.85rem; }
- .game-cd-button { display: grid; justify-items: center; gap: 7px; padding: 8px; border: 0; background: transparent; color: var(--text); font-weight: 700; cursor: pointer; }
- .game-cd-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 12px; }
- .game-cd-disc { width: 82px; height: 82px; border-radius: 50%; display: grid; place-items: center; position: relative; background: conic-gradient(#f59e0b, #ec4899, #8b5cf6, #38bdf8, #f59e0b); box-shadow: 0 8px 22px #0009; }
- .game-cd-disc::after { content: ''; width: 22px; height: 22px; border: 3px solid #ffffff80; border-radius: 50%; background: var(--bg); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
- .game-cd-disc span { position: absolute; top: 5px; right: 9px; font-size: 1.3rem; }
- .games-page[hidden] { display: none; }
- .games-page { max-width: 1000px; }
- .games-notice { margin: 0 0 18px; padding: 12px 16px; border: 1px solid #48405f; border-radius: 12px; background: var(--surface-2); color: #e5e7eb; }
- .games-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
- .game-card { padding: 20px; border: 1px solid #2b2b3d; border-radius: 18px; background: var(--surface); }
+ .cd-node.game-cd { opacity: .84; filter: brightness(.88) saturate(1); }
+ .cd-node.game-cd:hover, .cd-node.game-cd:focus-visible { opacity: 1; filter: brightness(1.15) saturate(1.2); }
+ .game-cd .disc-art { border: 2px solid #ffffff55; box-shadow: 0 0 26px #8b5cf677, 0 14px 28px #000a; }
+ #gamesView[hidden] { display: none; }
+ #gamesView {
+ position: fixed; inset: 0; z-index: 250; width: 100%; max-width: none; height: 100vh; height: 100dvh;
+ margin: 0; overflow: auto; padding: 0 0 24px; background: radial-gradient(ellipse at 50% 0%, #211538, #090a10 72%);
+ }
+ .game-screen-header {
+ position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 18px;
+ min-height: 76px; padding: 12px 24px; background: #0b0b0fee; border-bottom: 1px solid #38334b;
+ backdrop-filter: blur(14px);
+ }
+ .game-screen-title { min-width: 0; }
+ .game-screen-title h2 { font-size: clamp(1.25rem, 3vw, 2rem); }
+ .game-screen-title p { color: var(--muted); }
+ .game-card { display: none; width: min(96vw, 1500px); min-height: calc(100dvh - 100px); margin: 20px auto; padding: clamp(18px, 3vw, 42px); border: 1px solid #39334e; border-radius: 24px; background: linear-gradient(145deg, #171622ee, #101018f5); box-shadow: 0 24px 80px #0007; }
+ .game-card.active { display: flex; flex-direction: column; align-items: center; }
+ .game-card > h3 { font-size: clamp(1.6rem, 4vw, 2.8rem); margin: 4px 0 8px; text-align: center; }
+ .game-card > .muted-copy { font-size: clamp(.95rem, 1.4vw, 1.15rem); text-align: center; }
  .game-card h3 { margin-bottom: 6px; }
- .game-status { min-height: 1.5em; margin: 12px 0; color: #d8b4fe; }
- .tic-tac-board { display: grid; grid-template-columns: repeat(3, 76px); gap: 8px; justify-content: center; }
- .tic-tac-cell { width: 76px; height: 76px; border: 1px solid #48405f; border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 2rem; font-weight: 800; cursor: pointer; }
+ .game-status { min-height: 1.5em; margin: 12px 0; color: #d8b4fe; text-align: center; }
+ .tic-tac-board { display: grid; grid-template-columns: repeat(3, minmax(100px, min(19vw, 190px))); gap: clamp(8px, 1.4vw, 18px); justify-content: center; margin: auto; }
+ .tic-tac-cell { width: 100%; aspect-ratio: 1; border: 1px solid #48405f; border-radius: 22px; background: var(--surface-2); color: var(--text); font-size: clamp(3rem, 10vw, 8rem); font-weight: 800; cursor: pointer; }
  .tic-tac-cell:hover:not(:disabled), .rps-choice:hover { border-color: var(--accent); background: #30243f; }
  .tic-tac-cell:disabled { cursor: default; }
- .rps-choices { display: flex; flex-wrap: wrap; gap: 8px; }
- .rps-choice { padding: 10px 12px; border: 1px solid #48405f; border-radius: 10px; background: var(--surface-2); color: var(--text); cursor: pointer; }
+ .rps-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(12px, 3vw, 32px); margin: auto; }
+ .rps-choice { min-width: clamp(140px, 22vw, 280px); min-height: clamp(120px, 24vh, 240px); padding: 18px; border: 1px solid #48405f; border-radius: 24px; background: var(--surface-2); color: var(--text); font-size: clamp(1.2rem, 3vw, 2.4rem); cursor: pointer; }
  .game-card .btn { margin-top: 12px; }
+ .game-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+ .game-toolbar select, .game-toolbar input { padding: 9px; border: 1px solid #343448; border-radius: 9px; background: var(--surface-2); color: var(--text); }
+ .game-canvas { display: block; width: min(100%, 1200px); max-width: none; margin: 18px auto; border: 1px solid #48405f; border-radius: 16px; background: #101018; touch-action: none; }
+ #drawCanvas, #snakeCanvas, #murderCanvas { width: min(100%, 1200px); height: auto; }
+ #plazaScene, #avatarScene { width: 100%; min-height: 0 !important; height: min(66dvh, 760px); margin: 16px 0; overflow: hidden; }
+ .webgl-scene { display: block; width: 100%; height: 100%; }
+ .scene-toolbar { width: 100%; justify-content: center; }
+ .scene-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); gap: 16px; width: 100%; }
+ .avatar-editor-fields { display: grid; align-content: start; gap: 12px; padding: 18px; border: 1px solid #343448; border-radius: 16px; background: #101018; }
+ .avatar-editor-fields .field { margin: 0; }
+ .avatar-editor-fields input[type="color"] { height: 48px; }
+ .game-online-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+ .game-player-pill { padding: 6px 10px; border: 1px solid #48405f; border-radius: 999px; background: var(--surface-2); font-size: .82rem; }
+ .game-chat-log { display: grid; gap: 6px; width: 100%; max-height: clamp(200px, 30vh, 320px); overflow-y: auto; margin: 10px 0; padding: 10px; background: #101018; border-radius: 10px; }
+ .game-chat-line { overflow-wrap: anywhere; font-size: .88rem; }
  #appShell[hidden], #authView[hidden], form[hidden] { display: none; }
+ @media (max-width: 700px) {
+  .game-screen-header { min-height: 68px; padding: 10px 12px; gap: 10px; }
+  .game-card { width: calc(100vw - 16px); min-height: calc(100dvh - 82px); margin: 8px auto; padding: 14px; }
+  .tic-tac-board { grid-template-columns: repeat(3, minmax(74px, 26vw)); }
+  .scene-panels { grid-template-columns: 1fr; }
+  #plazaScene, #avatarScene { height: 52dvh; }
+ }
  .player-disc-wrap {
  width: 250px; height: 250px; aspect-ratio: 1 / 1;
  margin: 0 auto 20px; position: relative;
@@ -289,6 +336,7 @@ rgba(255,255,255,0.18) 100%);
  width: 100%; padding: 10px; border-radius: 10px;
  background: #0f0f15; border: 1px solid #2e2e40; color: #fff;
  }
+ #audioUploadProgress { width: 100%; accent-color: var(--accent); }
  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
  .tab-btn {
  padding: 7px 11px; border-radius: 8px; border: 1px solid #323246;
@@ -338,7 +386,6 @@ rgba(255,255,255,0.18) 100%);
  </div>
  <button class="mystery-btn" id="mysteryBtn">CD Misterioso</button>
  <button class="btn" id="openArtistsBtn">Artistas</button>
- <button class="btn open-games-btn">Jogos</button>
  <span class="badge-pill" id="accountName"></span>
  <button class="btn" id="logoutBtn">Sair</button>
  </div>
@@ -420,8 +467,9 @@ rgba(255,255,255,0.18) 100%);
  <h2>Novo CD no Projeto Resenha</h2>
  <div class="field"><label>Nome da Musica *</label><input type="text" id="mTitle" placeholder="Ex: Resenha de Sexta"></div>
  <div class="field"><label>Artista</label><input type="text" id="mAuthor" readonly></div>
- <div class="field"><label>Arquivo MP3 (obrigatorio, maximo 670 MB)</label><input type="file" id="mAudioFile" accept=".mp3,audio/mpeg,audio/mp3" required></div>
+ <div class="field"><label>Arquivo MP3 (obrigatorio, maximo 670 MiB; requer Supabase Pro ou superior)</label><input type="file" id="mAudioFile" accept=".mp3,audio/mpeg,audio/mp3" required></div>
  <div class="field"><label>Capa do CD (opcional)</label><input type="file" id="mCoverFile" accept="image/*"></div>
+ <div class="field"><progress id="audioUploadProgress" max="100" value="0" hidden aria-label="Progresso do envio do MP3"></progress><p id="audioUploadStatus" class="muted-copy" aria-live="polite"></p></div>
  <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
  <button class="btn" onclick="closeModals()">Cancelar</button>
  <button class="btn btn-primary" id="saveCdBtn">Publicar CD</button>
@@ -514,23 +562,14 @@ rgba(255,255,255,0.18) 100%);
    <button class="btn btn-primary" type="submit">Criar conta</button>
   </form>
   <p id="authError" class="auth-error" role="alert" aria-live="assertive"></p>
-  <div class="game-entry">
-   <span>Enquanto isso, pode jogar:</span>
-   <button type="button" class="game-cd-button open-games-btn" aria-label="Abrir os jogos da Resenha">
-    <span class="game-cd-disc" aria-hidden="true"><span>🎮</span></span>
-    <span>CD de jogos</span>
-   </button>
-  </div>
  </section>
 </main>
 <main id="gamesView" class="page-view games-page" hidden>
- <div class="page-heading">
-  <button type="button" class="btn" id="backFromGames">Voltar</button>
-  <div><h2>Jogos da Resenha</h2><p class="muted-copy">Jogos rápidos para passar o tempo.</p></div>
- </div>
- <p class="games-notice">Os jogos funcionam sem login. Quando quiser, use Voltar para tentar entrar novamente.</p>
- <div class="games-grid">
-  <section class="game-card" aria-labelledby="ticTacTitle">
+ <header class="game-screen-header">
+  <button type="button" class="btn" id="backFromGames">Voltar ao mural</button>
+  <div class="game-screen-title"><h2 id="activeGameTitle">Jogos da Resenha</h2><p id="activeGameSubtitle">Uma tela ampla para cada jogo.</p></div>
+ </header>
+ <div class="game-card" id="gameTicTac" aria-labelledby="ticTacTitle">
    <h3 id="ticTacTitle">Jogo da velha</h3>
    <p class="muted-copy">Você joga com X contra o computador.</p>
    <p class="game-status" id="ticTacStatus" aria-live="polite">Sua vez — escolha uma casa.</p>
@@ -546,8 +585,8 @@ rgba(255,255,255,0.18) 100%);
     <button type="button" class="tic-tac-cell" data-index="8" aria-label="Casa 9"></button>
    </div>
    <button type="button" class="btn" id="resetTicTac">Recomeçar</button>
-  </section>
-  <section class="game-card" aria-labelledby="rpsTitle">
+  </div>
+  <div class="game-card" id="gameRps" aria-labelledby="rpsTitle">
    <h3 id="rpsTitle">Pedra, papel e tesoura</h3>
    <p class="muted-copy">Escolha uma opção para jogar contra o computador.</p>
    <p class="game-status" id="rpsStatus" aria-live="polite">Faça sua jogada.</p>
@@ -556,15 +595,75 @@ rgba(255,255,255,0.18) 100%);
     <button type="button" class="rps-choice" data-choice="papel">📄 Papel</button>
     <button type="button" class="rps-choice" data-choice="tesoura">✂️ Tesoura</button>
    </div>
-  </section>
- </div>
+  </div>
+  <div class="game-card" id="gameDraw" aria-labelledby="drawTitle">
+   <h3 id="drawTitle">Desenha &amp; Adivinha</h3>
+   <p class="muted-copy">Partida online de 10 rodadas. Quem desenha e os outros tentam adivinhar o tema.</p>
+   <div class="game-toolbar">
+    <select id="drawDuration" aria-label="Duracao da partida"><option value="5">Curta · 5 min</option><option value="10" selected>Media · 10 min</option><option value="15">Longa · 15 min</option></select>
+    <button type="button" class="btn btn-primary" id="drawStart">Criar / iniciar partida</button>
+    <button type="button" class="btn" id="drawTransfer" disabled>Passar administracao</button>
+   </div>
+   <p class="game-status" id="drawStatus" aria-live="polite">Entre na sua conta para entrar na sala online.</p>
+   <p class="muted-copy" id="drawCountdown" aria-live="polite"></p>
+   <div class="game-online-list" id="drawPlayers" aria-label="Jogadores online"></div>
+   <canvas class="game-canvas" id="drawCanvas" width="1000" height="600" aria-label="Quadro de desenho"></canvas>
+   <div class="game-toolbar"><button type="button" class="btn" id="drawClear">Limpar quadro</button><input id="drawGuess" type="text" maxlength="80" placeholder="Seu palpite"><button type="button" class="btn btn-primary" id="drawGuessSend">Enviar palpite</button></div>
+   <p class="game-status" id="drawScore" aria-live="polite">Placar: —</p>
+  </div>
+  <div class="game-card" id="gameSnake" aria-labelledby="snakeTitle">
+   <h3 id="snakeTitle">Snake Resenha</h3>
+   <p class="muted-copy">Jogue sozinho, escolha a velocidade e dispute o placar mundial quando entrar.</p>
+   <div class="game-toolbar"><select id="snakeMode" aria-label="Modo da cobrinha"><option value="normal">Classico</option><option value="speed">Velocidade</option><option value="walls">Sem paredes</option><option value="obstacles">Obstaculos</option></select><button type="button" class="btn btn-primary" id="snakeStart">Comecar</button><span id="snakeScore">Pontos: 0</span></div>
+   <canvas class="game-canvas" id="snakeCanvas" width="1000" height="600" aria-label="Jogo da cobrinha"></canvas>
+   <p class="game-status" id="snakeStatus" aria-live="polite">Use as setas ou WASD para jogar.</p>
+   <p class="muted-copy" id="snakeLeaderboard">Placar mundial: entre na conta para carregar.</p>
+  </div>
+  <div class="game-card" id="gameMurder" aria-labelledby="murderTitle">
+   <h3 id="murderTitle">Mistério na Praça</h3>
+   <p class="muted-copy">Partida online de 5 minutos: impostor, xerife e inocentes. Mapas mudam a cada partida.</p>
+   <div class="game-toolbar"><button type="button" class="btn btn-primary" id="murderJoin">Entrar na partida</button><select id="murderTarget" aria-label="Jogador alvo" disabled><option value="">Escolha um jogador</option></select><button type="button" class="btn" id="murderAction" disabled>Acao</button></div>
+   <p class="game-status" id="murderStatus" aria-live="polite">Entre na sua conta para jogar online.</p>
+   <div class="game-online-list" id="murderPlayers" aria-label="Jogadores na partida"></div>
+   <canvas class="game-canvas" id="murderCanvas" width="1200" height="650" aria-label="Mapa 3D da partida"></canvas>
+  </div>
+  <div class="game-card" id="gamePlaza" aria-labelledby="plazaTitle">
+   <h3 id="plazaTitle">Praca da Resenha</h3>
+   <p class="muted-copy">Converse com quem estiver online na praca.</p>
+   <div class="game-toolbar scene-toolbar"><button type="button" class="btn" id="plazaMap">Sortear outro mapa</button><button type="button" class="btn" id="openAvatarEditor">Personalizar avatar 3D</button></div>
+   <div id="plazaScene" class="game-canvas" aria-label="Praca 3D"><canvas id="plazaCanvas" class="webgl-scene"></canvas></div>
+   <div class="game-online-list" id="plazaPlayers" aria-label="Pessoas na praca"></div>
+   <div class="game-chat-log" id="plazaChat" aria-live="polite"></div>
+   <div class="game-toolbar"><input id="plazaMessage" type="text" maxlength="300" placeholder="Escreva uma mensagem"><button type="button" class="btn btn-primary" id="plazaSend">Enviar</button></div>
+   <p class="game-status" id="plazaStatus" aria-live="polite">Entre na sua conta para conversar online.</p>
+  </div>
+  <div class="game-card" id="gameAvatar" aria-labelledby="avatarTitle">
+   <h3 id="avatarTitle">Personalizar Avatar 3D</h3>
+   <p class="muted-copy">Gire a cena arrastando e personalize o avatar que aparece nos jogos online.</p>
+   <div class="scene-panels">
+    <div id="avatarScene" class="game-canvas" aria-label="Prévia 3D do avatar"><canvas id="avatarCanvas" class="webgl-scene"></canvas></div>
+    <div class="avatar-editor-fields">
+     <div class="field"><label for="avatarSkin">Tom de pele</label><input id="avatarSkin" type="color" value="#e9b995"></div>
+     <div class="field"><label for="avatarHair">Cabelo</label><input id="avatarHair" type="color" value="#342435"></div>
+     <div class="field"><label for="avatarShirt">Roupa</label><input id="avatarShirt" type="color" value="#8b5cf6"></div>
+     <button type="button" class="btn btn-primary" id="saveAvatar">Salvar avatar</button>
+     <p class="game-status" id="avatarStatus" aria-live="polite"></p>
+    </div>
+   </div>
+  </div>
 </main>
+<div class="cursor-beam" id="cursorBeam" aria-hidden="true"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
  // Configure a URL do projeto e a chave publica do Supabase antes de publicar.
  const SUPABASE_URL = "https://nklxanllnzfzktvyuvwv.supabase.co";
  const SUPABASE_KEY = "sb_publishable_WP4FvnzPz9VSP6o4fqv0_Q_aluJHm9x";
  const SUPABASE_BUCKET = "resenha-media";
  const SUPABASE_SESSION_KEY = "projeto-resenha-session";
+ let gameRealtimeClient = null;
+ const gameChannels = {};
+ const gameWhisperHandlers = {};
  const EMOJIS = [" ", " ", " ", " ", " ", " ", " ", " ", " ", " "];
  const GRADS = [
  "conic-gradient(#ec4899, #8b5cf6, #06b6d4, #ec4899)",
@@ -727,7 +826,16 @@ rgba(255,255,255,0.18) 100%);
  }
  function renderMural() {
  const q = document.getElementById("searchInput").value.toLowerCase();
- const filtered = cds.filter(c => c.title.toLowerCase().includes(q) ||
+ const gameCds = [
+ { id: "game-tictactoe", type: "game", gameId: "ticTac", title: "Jogo da velha", author: "Jogos", grad: "conic-gradient(#22d3ee,#2563eb,#7c3aed,#22d3ee)", emoji: "✕" },
+ { id: "game-rps", type: "game", gameId: "rps", title: "Pedra, papel e tesoura", author: "Jogos", grad: "conic-gradient(#f97316,#eab308,#ec4899,#f97316)", emoji: "✊" },
+ { id: "game-draw", type: "game", gameId: "draw", title: "Desenha & Adivinha", author: "Jogos", grad: "conic-gradient(#f472b6,#a855f7,#38bdf8,#f472b6)", emoji: "🎨" },
+ { id: "game-snake", type: "game", gameId: "snake", title: "Snake Resenha", author: "Jogos", grad: "conic-gradient(#4ade80,#15803d,#a3e635,#4ade80)", emoji: "🐍" },
+ { id: "game-murder", type: "game", gameId: "murder", title: "Mistério na Praça", author: "Jogos", grad: "conic-gradient(#ef4444,#7f1d1d,#64748b,#ef4444)", emoji: "🔎" },
+ { id: "game-plaza", type: "game", gameId: "plaza", title: "Praça da Resenha", author: "Jogos", grad: "conic-gradient(#22c55e,#0e7490,#84cc16,#22c55e)", emoji: "🌳" },
+ { id: "game-avatar", type: "game", gameId: "avatar", title: "Avatar 3D", author: "Jogos", grad: "conic-gradient(#fbbf24,#ec4899,#8b5cf6,#38bdf8,#fbbf24)", emoji: "🧑" }
+ ];
+ const filtered = [...gameCds, ...cds].filter(c => c.title.toLowerCase().includes(q) ||
 c.author.toLowerCase().includes(q));
  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
  if (page > totalPages) page = totalPages;
@@ -741,7 +849,7 @@ c.author.toLowerCase().includes(q));
  const empty = document.createElement("div");
  empty.className = "empty-state";
  const message = document.createElement("p");
- message.textContent = cds.length === 0 ? "O mural esta vazio. Publique o primeiro CD da resenha." : "Nenhum CD combina com essa busca.";
+ message.textContent = cds.length === 0 && !q ? "O mural esta vazio. Publique o primeiro CD da resenha." : "Nenhum CD combina com essa busca.";
  const addButton = document.createElement("button");
  addButton.className = "btn btn-primary";
  addButton.textContent = "Publicar um CD";
@@ -760,12 +868,12 @@ c.author.toLowerCase().includes(q));
  const leftPct = col * 13.8 + 1;
  const topPx = row * 205 + 18 + jitterY;
  const node = document.createElement("div");
- node.className = "cd-node" + (cd.audio ? " has-audio" : "") + (litSet.has(cd.id) ? " lit" : "") +
+ node.className = "cd-node" + (cd.audio ? " has-audio" : "") + (cd.type === "game" ? " game-cd lit" : litSet.has(cd.id) ? " lit" : "") +
 (activeCd && activeCd.id === cd.id && !audioEl.paused ? " playing" : "") + (mysteryId === cd.id ? " mystery-glow" : "");
  node.dataset.cdId = cd.id;
  node.tabIndex = 0;
  node.setAttribute("role", "button");
- node.setAttribute("aria-label", cd.audio ? "Tocar " + cd.title + ", de " + cd.author : cd.title + ", sem audio");
+ node.setAttribute("aria-label", cd.type === "game" ? "Abrir jogo " + cd.title : cd.audio ? "Tocar " + cd.title + ", de " + cd.author : cd.title + ", sem audio");
  node.style.left = "calc(" + leftPct + "% + " + jitterX + "px)";
  node.style.top = topPx + "px";
  node.style.setProperty("--ry", ((idx % 2 === 0 ? -1 : 1) * 7) + "deg");
@@ -785,19 +893,25 @@ c.author.toLowerCase().includes(q));
  node.querySelector(".cd-title").textContent = cd.title;
  node.querySelector(".cd-author").textContent = cd.author;
  node.querySelector(".cd-social").textContent = (cd.listeners || 1) + " na resenha";
+ node.querySelector(".cd-author").textContent = cd.type === "game" ? "Abrir jogo" : cd.author;
  node.querySelector(".cd-author").addEventListener("click", event => {
  event.stopPropagation();
- openArtistByName(cd.author);
+ if (cd.type === "game") openGameScreen(cd.gameId);
+ else openArtistByName(cd.author);
  });
  node.addEventListener("mouseenter", () => {
- discoverCd(cd);
+ if (cd.type !== "game") discoverCd(cd);
  node.classList.add("lit");
  });
  node.addEventListener("focus", () => {
- discoverCd(cd);
+ if (cd.type !== "game") discoverCd(cd);
  node.classList.add("lit");
  });
  node.addEventListener("click", () => {
+ if (cd.type === "game") {
+ openGameScreen(cd.gameId);
+ return;
+ }
  discoverCd(cd);
  if (!cd.audio) {
  showToast("Este CD ainda nao possui audio.");
@@ -963,23 +1077,1184 @@ audioEl.currentTime);
  initAudioFx();
  applyAudioEffect(e.target.value);
  };
- function showGamesPage() {
+ const gameScreenDetails = {
+ ticTac: ["Jogo da velha", "Desafie o computador."],
+ rps: ["Pedra, papel e tesoura", "Jogue contra o computador."],
+ draw: ["Desenha & Adivinha", "Partida online de desenho em 10 rodadas."],
+ snake: ["Snake Resenha", "Escolha um modo e jogue em uma tela ampla."],
+ murder: ["Mistério na Praça", "Partida de dedução social em mapas 3D."],
+ plaza: ["Praça da Resenha", "Encontre os outros jogadores em uma praça 3D."],
+ avatar: ["Avatar 3D", "Personalize seu personagem tridimensional."]
+ };
+ let activeGameScreen = "";
+ function pauseSnakeWhenLeaving(nextGameId) {
+ if (activeGameScreen !== "snake" || nextGameId === "snake" || !snakeRunning) return;
+ clearInterval(snakeTimer);
+ snakeTimer = null;
+ snakeRunning = false;
+ document.getElementById("snakeStatus").textContent = "Jogo pausado ao sair da tela. Comece novamente para jogar.";
+ }
+ function openGameScreen(gameId) {
+ const details = gameScreenDetails[gameId];
+ if (!details) return;
+ pauseSnakeWhenLeaving(gameId);
  audioEl.pause();
  playRequest = null;
  document.getElementById("playerDisc").classList.remove("spinning");
+ document.querySelectorAll("#gamesView .game-card").forEach(card => card.classList.remove("active"));
+ const activeCard = document.getElementById("game" + gameId[0].toUpperCase() + gameId.slice(1));
+ if (!activeCard) return;
+ activeGameScreen = gameId;
+ activeCard.classList.add("active");
+ document.getElementById("activeGameTitle").textContent = details[0];
+ document.getElementById("activeGameSubtitle").textContent = details[1];
  document.getElementById("gamesView").hidden = false;
  document.getElementById("appShell").hidden = true;
  document.getElementById("authView").hidden = true;
+ if (gameId === "avatar") openAvatarEditor().catch(error => {
+ document.getElementById("avatarStatus").textContent = error.message;
+ });
+ if (gameId === "plaza") {
+ initializePlazaScene();
+ if (currentUser) connectPlaza().catch(error => showOnlineGameError("plazaStatus", error));
+ }
+ if (gameId === "snake" && currentUser) loadSnakeLeaderboard();
+ if (gameId === "murder") renderMurderMap(murderMaps[Math.floor(Math.random() * murderMaps.length)]);
  }
  function hideGamesPage() {
+ pauseSnakeWhenLeaving("");
+ activeGameScreen = "";
  document.getElementById("gamesView").hidden = true;
+ document.querySelectorAll("#gamesView .game-card").forEach(card => card.classList.remove("active"));
  document.getElementById("appShell").hidden = !currentUser;
  document.getElementById("authView").hidden = Boolean(currentUser);
  }
- document.querySelectorAll(".open-games-btn").forEach(button => {
- button.addEventListener("click", showGamesPage);
- });
  document.getElementById("backFromGames").addEventListener("click", hideGamesPage);
+
+ async function openGameChannel(name, handlers, onPresence) {
+ if (!currentUser) throw new Error("Entre na sua conta para usar os jogos online.");
+ if (!window.supabase || !window.supabase.createClient) throw new Error("Nao foi possivel carregar os recursos online. Verifique sua conexao e recarregue a pagina.");
+ if (!gameRealtimeClient) {
+ gameRealtimeClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+ auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+ });
+ }
+ const token = await getSupabaseAccessToken();
+ if (!token) throw new Error("Sua sessao expirou. Entre novamente.");
+ await gameRealtimeClient.realtime.setAuth(token);
+ if (gameChannels[name]) return gameChannels[name];
+ const channel = gameRealtimeClient.channel("resenha:" + name, {
+ config: { presence: { key: String(currentUser.id) }, broadcast: { self: false } }
+ });
+ Object.keys(handlers || {}).forEach(event => {
+ channel.on("broadcast", { event }, message => handlers[event](message.payload));
+ });
+ channel.on("presence", { event: "sync" }, () => {
+ if (onPresence) onPresence(Object.values(channel.presenceState()).flat());
+ });
+ gameChannels[name] = channel;
+ try {
+ await new Promise((resolve, reject) => {
+ channel.subscribe(async status => {
+ if (status === "SUBSCRIBED") {
+ try {
+ await channel.track({
+ id: currentUser.id,
+ nickname: currentUser.nickname,
+ createdAt: currentUser.createdAt || "",
+ avatar: loadGameAvatar()
+ });
+ resolve();
+ } catch (error) {
+ reject(error);
+ }
+ } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+ reject(new Error("Nao foi possivel conectar a sala online (" + status + ")."));
+ }
+ });
+ });
+ } catch (error) {
+ delete gameChannels[name];
+ await gameRealtimeClient.removeChannel(channel);
+ throw error;
+ }
+ return channel;
+ }
+ function sendGameEvent(channel, event, payload) {
+ if (!channel) throw new Error("Conecte-se a sala online primeiro.");
+ return channel.send({ type: "broadcast", event, payload });
+ }
+ async function openGameWhisper(handlers) {
+ if (!currentUser) throw new Error("Entre na sua conta para usar os jogos online.");
+ if (!gameRealtimeClient || !gameRealtimeClient.realtime) throw new Error("O canal online ainda nao foi inicializado.");
+ const name = "whisper:" + currentUser.id;
+ Object.assign(gameWhisperHandlers, handlers);
+ if (gameChannels[name]) return gameChannels[name];
+ const channel = gameRealtimeClient.channel("resenha:" + name, {
+ config: { private: true, broadcast: { self: false } }
+ });
+ Object.keys(gameWhisperHandlers).forEach(event => {
+ channel.on("broadcast", { event }, message => gameWhisperHandlers[event](message.payload));
+ });
+ gameChannels[name] = channel;
+ try {
+ await new Promise((resolve, reject) => {
+ channel.subscribe(status => {
+ if (status === "SUBSCRIBED") resolve();
+ else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+ reject(new Error("Nao foi possivel abrir o canal privado dos jogos (" + status + ")."));
+ }
+ });
+ });
+ } catch (error) {
+ delete gameChannels[name];
+ await gameRealtimeClient.removeChannel(channel);
+ throw error;
+ }
+ return channel;
+ }
+ async function sendGameWhisper(userId, event, payload) {
+ if (!gameRealtimeClient || !gameRealtimeClient.realtime) throw new Error("O canal online ainda nao foi inicializado.");
+ const token = await getSupabaseAccessToken();
+ if (!token) throw new Error("Sua sessao expirou. Entre novamente.");
+ await gameRealtimeClient.realtime.setAuth(token);
+ const channel = gameRealtimeClient.channel("resenha:whisper:" + userId, {
+ config: { private: true, broadcast: { self: false } }
+ });
+ try {
+ await new Promise((resolve, reject) => {
+ channel.subscribe(status => {
+ if (status === "SUBSCRIBED") resolve();
+ else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+ reject(new Error("Nao foi possivel enviar uma informacao privada ao jogador."));
+ }
+ });
+ });
+ await channel.send({ type: "broadcast", event, payload });
+ } finally {
+ await gameRealtimeClient.removeChannel(channel);
+ }
+ }
+ async function closeGameChannels() {
+ if (!gameRealtimeClient) return;
+ const channels = Object.keys(gameChannels).map(name => gameChannels[name]);
+ Object.keys(gameChannels).forEach(name => delete gameChannels[name]);
+ Object.keys(gameWhisperHandlers).forEach(event => delete gameWhisperHandlers[event]);
+ await Promise.all(channels.map(channel => gameRealtimeClient.removeChannel(channel)));
+ gameRealtimeClient = null;
+ }
+ function loadGameAvatar() {
+ try {
+ return JSON.parse(localStorage.getItem("resenha-game-avatar") || "{}");
+ } catch (error) {
+ return {};
+ }
+ }
+ function createGamePlayerPill(player, extraLabel) {
+ const pill = document.createElement("span");
+ pill.className = "game-player-pill";
+ pill.textContent = player.nickname + (extraLabel || "");
+ return pill;
+ }
+ const game3dScenes = {};
+ function make3dMaterial(color, roughness) {
+ return new THREE.MeshStandardMaterial({ color: color || "#8b5cf6", roughness: roughness === undefined ? 0.72 : roughness });
+ }
+ function add3dMesh(group, geometry, material, x, y, z) {
+ const mesh = new THREE.Mesh(geometry, material);
+ mesh.position.set(x, y, z);
+ mesh.castShadow = true;
+ mesh.receiveShadow = true;
+ group.add(mesh);
+ return mesh;
+ }
+ function create3dAvatar(avatar) {
+ const colors = avatar || {};
+ const model = new THREE.Group();
+ model.userData.avatarMaterials = {
+ skin: make3dMaterial(colors.skin || "#e9b995"),
+ hair: make3dMaterial(colors.hair || "#342435"),
+ shirt: make3dMaterial(colors.shirt || "#8b5cf6"),
+ pants: make3dMaterial("#253047"),
+ shoes: make3dMaterial("#16151d"),
+ eyes: make3dMaterial("#17131c", 0.35)
+ };
+ const materials = model.userData.avatarMaterials;
+ add3dMesh(model, new THREE.CylinderGeometry(.31, .34, .82, 24), materials.shirt, 0, 1.18, 0);
+ add3dMesh(model, new THREE.SphereGeometry(.43, 28, 20), materials.skin, 0, 2.02, 0);
+ const hair = add3dMesh(model, new THREE.SphereGeometry(.445, 28, 16, 0, Math.PI * 2, 0, Math.PI * .48), materials.hair, 0, 2.16, 0);
+ hair.scale.set(1.03, .78, 1.03);
+ for (const side of [-1, 1]) {
+ add3dMesh(model, new THREE.SphereGeometry(.045, 12, 10), materials.eyes, side * .15, 2.02, .38);
+ const arm = add3dMesh(model, new THREE.CylinderGeometry(.115, .13, .73, 16), materials.shirt, side * .43, 1.28, 0);
+ arm.rotation.z = side * -.13;
+ add3dMesh(model, new THREE.SphereGeometry(.12, 16, 12), materials.skin, side * .47, .83, 0);
+ add3dMesh(model, new THREE.CylinderGeometry(.14, .16, .64, 16), materials.pants, side * .17, .45, 0);
+ add3dMesh(model, new THREE.BoxGeometry(.27, .15, .42), materials.shoes, side * .17, .11, .08);
+ }
+ const shadow = new THREE.Mesh(new THREE.CircleGeometry(.65, 32), new THREE.MeshBasicMaterial({ color: "#05060a", transparent: true, opacity: .35 }));
+ shadow.rotation.x = -Math.PI / 2;
+ shadow.position.y = .025;
+ model.add(shadow);
+ return model;
+ }
+ function addSceneLighting(scene) {
+ scene.add(new THREE.HemisphereLight("#dbeafe", "#253047", 2.1));
+ const key = new THREE.DirectionalLight("#fff1d6", 3.1);
+ key.position.set(-5, 11, 8);
+ key.castShadow = true;
+ key.shadow.mapSize.set(1024, 1024);
+ scene.add(key);
+ const rim = new THREE.PointLight("#a78bfa", 16, 26);
+ rim.position.set(6, 6, -7);
+ scene.add(rim);
+ }
+ function create3dScene(key, canvasId, background) {
+ if (!window.THREE) throw new Error("O motor 3D nao carregou. Verifique a conexao e recarregue a pagina.");
+ if (game3dScenes[key]) {
+ resize3dScene(game3dScenes[key]);
+ return game3dScenes[key];
+ }
+ const canvas = document.getElementById(canvasId);
+ const width = Math.max(1, canvas.clientWidth || canvas.parentElement.clientWidth || 900);
+ const height = Math.max(1, canvas.clientHeight || canvas.parentElement.clientHeight || 520);
+ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+ renderer.setSize(width, height, false);
+ renderer.shadowMap.enabled = true;
+ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+ const scene = new THREE.Scene();
+ scene.background = new THREE.Color(background || "#172033");
+ scene.fog = new THREE.Fog(background || "#172033", 20, 75);
+ const camera = new THREE.PerspectiveCamera(key === "avatar" ? 36 : 42, width / height, .1, 160);
+ camera.position.set(0, key === "avatar" ? 3.1 : 7, key === "avatar" ? 7.2 : 13);
+ camera.lookAt(0, key === "avatar" ? 1.3 : 1, 0);
+ addSceneLighting(scene);
+ const entry = { canvas, renderer, scene, camera, model: null, mapName: "", orbit: 0, distance: key === "avatar" ? 7 : 22, playerGroup: null, width, height };
+ game3dScenes[key] = entry;
+ canvas.addEventListener("pointerdown", event => {
+ canvas.setPointerCapture(event.pointerId);
+ entry.dragging = true;
+ entry.lastPointerX = event.clientX;
+ });
+ canvas.addEventListener("pointermove", event => {
+ if (!entry.dragging) return;
+ const delta = event.clientX - entry.lastPointerX;
+ entry.lastPointerX = event.clientX;
+ if (key === "avatar") {
+ if (entry.model) entry.model.rotation.y += delta * .012;
+ } else {
+ entry.orbit += delta * .008;
+ updateMapCamera(entry);
+ }
+ });
+ canvas.addEventListener("pointerup", () => { entry.dragging = false; });
+ canvas.addEventListener("pointercancel", () => { entry.dragging = false; });
+ canvas.addEventListener("wheel", event => {
+ if (key === "avatar") return;
+ event.preventDefault();
+ entry.distance = Math.max(7, Math.min(24, entry.distance + Math.sign(event.deltaY)));
+ updateMapCamera(entry);
+ }, { passive: false });
+ return entry;
+ }
+ function resize3dScene(entry) {
+ const width = Math.max(1, entry.canvas.clientWidth || entry.canvas.parentElement.clientWidth || 900);
+ const height = Math.max(1, entry.canvas.clientHeight || entry.canvas.parentElement.clientHeight || 520);
+ if (width === entry.width && height === entry.height) return;
+ entry.renderer.setSize(width, height, false);
+ entry.camera.aspect = width / height;
+ entry.camera.updateProjectionMatrix();
+ entry.width = width;
+ entry.height = height;
+ }
+ function updateMapCamera(entry) {
+ entry.camera.position.set(Math.sin(entry.orbit) * entry.distance, 7.5, Math.cos(entry.orbit) * entry.distance);
+ entry.camera.lookAt(0, 0, 0);
+ }
+ function setAvatarModelColors(model, avatar) {
+ if (!model || !model.userData.avatarMaterials) return;
+ const colors = avatar || {};
+ const materials = model.userData.avatarMaterials;
+ materials.skin.color.set(colors.skin || "#e9b995");
+ materials.hair.color.set(colors.hair || "#342435");
+ materials.shirt.color.set(colors.shirt || "#8b5cf6");
+ }
+ function initializeAvatarScene(avatar) {
+ const entry = create3dScene("avatar", "avatarCanvas", "#161727");
+ if (!entry.model) {
+ const floor = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, .18, 64), make3dMaterial("#35314b"));
+ floor.position.y = -.08;
+ floor.receiveShadow = true;
+ entry.scene.add(floor);
+ entry.model = create3dAvatar(avatar);
+ entry.scene.add(entry.model);
+ }
+ setAvatarModelColors(entry.model, avatar);
+ entry.renderer.render(entry.scene, entry.camera);
+ }
+ function createTree(group, x, z, scale) {
+ const trunk = add3dMesh(group, new THREE.CylinderGeometry(.16 * scale, .24 * scale, 1.5 * scale, 12), make3dMaterial("#704629"), x, .75 * scale, z);
+ const leaves = add3dMesh(group, new THREE.SphereGeometry(.88 * scale, 18, 14), make3dMaterial("#28754a"), x, 1.85 * scale, z);
+ leaves.scale.y = 1.2;
+ return [trunk, leaves];
+ }
+ function build3dMap(entry, mapName) {
+ entry.mapName = mapName;
+ if (entry.mapGroup) {
+ entry.scene.remove(entry.mapGroup);
+ dispose3dGroup(entry.mapGroup);
+ }
+ const group = new THREE.Group();
+ const night = mapName.includes("Neon") || mapName.includes("Noite") || mapName.includes("Estacao");
+ const ground = add3dMesh(group, new THREE.BoxGeometry(32, .25, 24), make3dMaterial(night ? "#20253a" : "#596b55"), 0, -.2, 0);
+ ground.receiveShadow = true;
+ add3dMesh(group, new THREE.BoxGeometry(9, .06, 24), make3dMaterial("#b9a783"), 0, -.04, 0);
+ add3dMesh(group, new THREE.BoxGeometry(32, .06, 7), make3dMaterial("#b9a783"), 0, -.035, 0);
+ const plazaMaterial = make3dMaterial(night ? "#33264d" : "#85827a");
+ add3dMesh(group, new THREE.CylinderGeometry(6.6, 6.8, .26, 48), plazaMaterial, 0, .02, 0);
+ const tiles = make3dMaterial(night ? "#62518a" : "#b9b4a9");
+ for (let i = -5; i <= 5; i++) {
+ add3dMesh(group, new THREE.BoxGeometry(.045, .012, 12), tiles, i, .16, 0);
+ add3dMesh(group, new THREE.BoxGeometry(12, .012, .045), tiles, 0, .16, i);
+ }
+ for (const [x, z] of [[-11, -8], [-11, 8], [11, -8], [11, 8], [-13, 0], [13, 0]]) createTree(group, x, z, 1.05);
+ for (const x of [-9, 9]) {
+ const pole = add3dMesh(group, new THREE.CylinderGeometry(.07, .1, 3.4, 10), make3dMaterial("#42465a"), x, 1.7, 0);
+ const lamp = add3dMesh(group, new THREE.SphereGeometry(.24, 16, 12), make3dMaterial(night ? "#e879f9" : "#fde68a", .3), x, 3.35, 0);
+ const glow = new THREE.PointLight(night ? "#e879f9" : "#fde68a", 9, 13);
+ glow.position.copy(lamp.position);
+ group.add(glow);
+ }
+ if (mapName.includes("Fonte") || mapName.includes("Central")) {
+ add3dMesh(group, new THREE.CylinderGeometry(2.2, 2.5, .65, 40), make3dMaterial("#8b96a3"), 0, .48, 0);
+ const water = add3dMesh(group, new THREE.CylinderGeometry(1.8, 1.8, .12, 40), make3dMaterial("#38bdf8", .25), 0, .84, 0);
+ water.material.metalness = .25;
+ add3dMesh(group, new THREE.CylinderGeometry(.18, .24, 1.5, 20), make3dMaterial("#cbd5e1"), 0, 1.65, 0);
+ } else if (mapName.includes("Museu")) {
+ for (let i = -2; i <= 2; i++) {
+ add3dMesh(group, new THREE.CylinderGeometry(.32, .38, 4.8, 20), make3dMaterial("#d6c6a9"), i * 1.65, 2.5, -8);
+ }
+ add3dMesh(group, new THREE.BoxGeometry(10, .45, 2), make3dMaterial("#a9977d"), 0, 5, -8);
+ } else if (mapName.includes("Neon") || mapName.includes("Estacao")) {
+ for (let i = 0; i < 7; i++) {
+ const building = add3dMesh(group, new THREE.BoxGeometry(2.3, 5 + (i % 3), 2), make3dMaterial(i % 2 ? "#334155" : "#43305e"), (i - 3) * 3.1, 2.6, -10);
+ const sign = new THREE.PointLight(i % 2 ? "#38bdf8" : "#f472b6", 5, 8);
+ sign.position.set(building.position.x, 3, -8.7);
+ group.add(sign);
+ }
+ } else {
+ for (const [x, z] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) createTree(group, x, z, .82);
+ }
+ entry.mapGroup = group;
+ entry.scene.add(group);
+ updateMapCamera(entry);
+ entry.renderer.render(entry.scene, entry.camera);
+ }
+ function updateScenePlayers(entry, players) {
+ if (!entry || !entry.scene) return;
+ const playerKey = JSON.stringify(players.map(player => [player.id, player.nickname, player.avatar || {}]));
+ if (entry.playerKey === playerKey) return;
+ if (entry.playerGroup) {
+ entry.scene.remove(entry.playerGroup);
+ dispose3dGroup(entry.playerGroup);
+ }
+ entry.playerGroup = new THREE.Group();
+ const count = Math.max(players.length, 1);
+ players.forEach((player, index) => {
+ const model = create3dAvatar(player.avatar || {});
+ const angle = index / count * Math.PI * 2;
+ model.position.set(Math.cos(angle) * 4.5, 0, Math.sin(angle) * 4.5);
+ model.rotation.y = -angle;
+ model.scale.setScalar(.78);
+ entry.playerGroup.add(model);
+ });
+ entry.scene.add(entry.playerGroup);
+ entry.playerKey = playerKey;
+ entry.renderer.render(entry.scene, entry.camera);
+ }
+ function dispose3dGroup(group) {
+ group.traverse(object => {
+ if (object.geometry) object.geometry.dispose();
+ if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
+ else if (object.material) object.material.dispose();
+ });
+ }
+ function initializePlazaScene() {
+ try {
+ const entry = create3dScene("plaza", "plazaCanvas", "#182a26");
+ if (!entry.mapGroup) build3dMap(entry, "Praca das Arvores");
+ if (currentUser) updateScenePlayers(entry, [Object.assign({}, currentUser, { avatar: loadGameAvatar() })]);
+ } catch (error) {
+ document.getElementById("plazaStatus").textContent = error.message;
+ }
+ }
+ function render3dScenes() {
+ if (!document.getElementById("gamesView").hidden) {
+ const sceneKey = activeGameScreen === "avatar" ? "avatar"
+ : activeGameScreen === "plaza" ? "plaza"
+ : activeGameScreen === "murder" ? "murder"
+ : "";
+ const entry = game3dScenes[sceneKey];
+ if (entry) {
+ resize3dScene(entry);
+ entry.renderer.render(entry.scene, entry.camera);
+ }
+ }
+ requestAnimationFrame(render3dScenes);
+ }
+ requestAnimationFrame(render3dScenes);
+ function renderAvatarPreview(avatar) {
+ const colors = avatar || loadGameAvatar();
+ document.getElementById("avatarSkin").value = colors.skin || "#e9b995";
+ document.getElementById("avatarHair").value = colors.hair || "#342435";
+ document.getElementById("avatarShirt").value = colors.shirt || "#8b5cf6";
+ if (game3dScenes.avatar) setAvatarModelColors(game3dScenes.avatar.model, colors);
+ }
+ ["avatarSkin", "avatarHair", "avatarShirt"].forEach(id => {
+ document.getElementById(id).addEventListener("input", () => {
+ const avatar = {
+ skin: document.getElementById("avatarSkin").value,
+ hair: document.getElementById("avatarHair").value,
+ shirt: document.getElementById("avatarShirt").value
+ };
+ renderAvatarPreview(avatar);
+ });
+ });
+ async function saveAvatar() {
+ const avatar = {
+ skin: document.getElementById("avatarSkin").value,
+ hair: document.getElementById("avatarHair").value,
+ shirt: document.getElementById("avatarShirt").value
+ };
+ localStorage.setItem("resenha-game-avatar", JSON.stringify(avatar));
+ if (game3dScenes.avatar) setAvatarModelColors(game3dScenes.avatar.model, avatar);
+ if (currentUser && plazaChannel && game3dScenes.plaza) {
+ const players = Object.values(plazaChannel.presenceState()).flat().map(player =>
+ player.id === currentUser.id ? Object.assign({}, player, { avatar }) : player
+ );
+ updateScenePlayers(game3dScenes.plaza, players);
+ }
+ if (currentUser) {
+ try {
+ await supabaseApi("/rest/v1/game_profiles?on_conflict=user_id", {
+ method: "POST",
+ headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+ body: { user_id: currentUser.id, avatar, updated_at: new Date().toISOString() }
+ }, true);
+ } catch (error) {
+ showToast("Avatar salvo neste dispositivo; sincronizacao do perfil falhou: " + error.message);
+ return;
+ }
+ try {
+ await Promise.all(["plaza", "draw", "murder"].map(name => {
+ const channel = gameChannels[name];
+ return channel ? channel.track({
+ id: currentUser.id,
+ nickname: currentUser.nickname,
+ createdAt: currentUser.createdAt || "",
+ avatar
+ }) : Promise.resolve();
+ }));
+ showToast("Avatar salvo e sincronizado.");
+ } catch (error) {
+ showToast("Avatar salvo no perfil, mas nao foi atualizado nas salas: " + error.message);
+ }
+ } else {
+ showToast("Avatar salvo neste dispositivo. Entre para sincroniza-lo.");
+ }
+ }
+ async function openAvatarEditor() {
+ renderAvatarPreview();
+ try {
+ initializeAvatarScene(loadGameAvatar());
+ document.getElementById("avatarStatus").textContent = "Arraste a cena para girar seu personagem.";
+ } catch (error) {
+ document.getElementById("avatarStatus").textContent = error.message;
+ return;
+ }
+ if (currentUser) {
+ try {
+ const rows = await supabaseApi(
+ "/rest/v1/game_profiles?select=avatar&user_id=eq." + encodeURIComponent(currentUser.id) + "&limit=1",
+ {},
+ true
+ );
+ if (rows.length && rows[0].avatar) {
+ localStorage.setItem("resenha-game-avatar", JSON.stringify(rows[0].avatar));
+ renderAvatarPreview(rows[0].avatar);
+ initializeAvatarScene(rows[0].avatar);
+ }
+ } catch (error) {
+ document.getElementById("avatarStatus").textContent = "Avatar local pronto; sincronizacao online indisponivel. " + error.message;
+ }
+ }
+ }
+ document.getElementById("saveAvatar").addEventListener("click", saveAvatar);
+
+ const cursorBeam = document.getElementById("cursorBeam");
+ if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+ document.body.classList.add("cursor-beam-enabled");
+ document.addEventListener("pointermove", event => {
+ if (event.pointerType !== "mouse") return;
+ cursorBeam.style.transform = "translate(" + event.clientX + "px," + event.clientY + "px)";
+ cursorBeam.classList.add("active");
+ });
+ document.addEventListener("pointerleave", () => cursorBeam.classList.remove("active"));
+ document.addEventListener("pointerenter", () => cursorBeam.classList.add("active"));
+ }
+
+ const snakeCanvas = document.getElementById("snakeCanvas");
+ const snakeContext = snakeCanvas.getContext("2d");
+ const snakeCell = 20;
+ let snake = [];
+ let snakeFood = { x: 8, y: 8 };
+ let snakeDirection = { x: 1, y: 0 };
+ let snakeNextDirection = { x: 1, y: 0 };
+ let snakeTimer = null;
+ let snakePoints = 0;
+ let snakeRunning = false;
+ const snakeObstacles = [{ x: 10, y: 4 }, { x: 10, y: 5 }, { x: 10, y: 10 }, { x: 10, y: 11 },
+ { x: 14, y: 4 }, { x: 14, y: 5 }, { x: 14, y: 10 }, { x: 14, y: 11 }];
+ function renderSnake() {
+ snakeContext.fillStyle = "#101018";
+ snakeContext.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+ snakeContext.fillStyle = "#f472b6";
+ snakeContext.fillRect(snakeFood.x * snakeCell + 3, snakeFood.y * snakeCell + 3, snakeCell - 6, snakeCell - 6);
+ if (document.getElementById("snakeMode").value === "obstacles") {
+ snakeContext.fillStyle = "#64748b";
+ snakeObstacles.forEach(part => snakeContext.fillRect(part.x * snakeCell, part.y * snakeCell, snakeCell, snakeCell));
+ }
+ snake.forEach((part, index) => {
+ snakeContext.fillStyle = index ? "#22c55e" : "#86efac";
+ snakeContext.fillRect(part.x * snakeCell + 1, part.y * snakeCell + 1, snakeCell - 2, snakeCell - 2);
+ });
+ document.getElementById("snakeScore").textContent = "Pontos: " + snakePoints;
+ }
+ function finishSnake() {
+ clearInterval(snakeTimer);
+ snakeTimer = null;
+ snakeRunning = false;
+ const bestKey = "resenha-snake-best:" + (currentUser ? currentUser.id : "local");
+ const best = Math.max(Number(localStorage.getItem(bestKey) || 0), snakePoints);
+ localStorage.setItem(bestKey, String(best));
+ document.getElementById("snakeStatus").textContent = "Fim de jogo. Pontuacao: " + snakePoints + " · Recorde neste dispositivo: " + best + ".";
+ if (currentUser) saveSnakeScore(snakePoints);
+ }
+ function snakeTick() {
+ snakeDirection = snakeNextDirection;
+ const head = { x: snake[0].x + snakeDirection.x, y: snake[0].y + snakeDirection.y };
+ const mode = document.getElementById("snakeMode").value;
+ if (mode === "walls") {
+ head.x = (head.x + snakeCanvas.width / snakeCell) % (snakeCanvas.width / snakeCell);
+ head.y = (head.y + snakeCanvas.height / snakeCell) % (snakeCanvas.height / snakeCell);
+ } else if (head.x < 0 || head.y < 0 || head.x >= snakeCanvas.width / snakeCell || head.y >= snakeCanvas.height / snakeCell) {
+ finishSnake();
+ return;
+ }
+ if (snake.some((part, index) => index < snake.length - 1 && part.x === head.x && part.y === head.y)) {
+ finishSnake();
+ return;
+ }
+ if (mode === "obstacles" && snakeObstacles.some(part => part.x === head.x && part.y === head.y)) {
+ finishSnake();
+ return;
+ }
+ snake.unshift(head);
+ if (head.x === snakeFood.x && head.y === snakeFood.y) {
+ snakePoints += mode === "speed" ? 2 : 1;
+ snakeFood = {
+ x: Math.floor(Math.random() * (snakeCanvas.width / snakeCell)),
+ y: Math.floor(Math.random() * (snakeCanvas.height / snakeCell))
+ };
+ } else snake.pop();
+ renderSnake();
+ }
+ function startSnake() {
+ clearInterval(snakeTimer);
+ snake = [{ x: 6, y: 8 }, { x: 5, y: 8 }, { x: 4, y: 8 }];
+ snakeDirection = { x: 1, y: 0 };
+ snakeNextDirection = { x: 1, y: 0 };
+ snakeFood = { x: 14, y: 8 };
+ snakePoints = 0;
+ snakeRunning = true;
+ const tickMs = document.getElementById("snakeMode").value === "speed" ? 75 : 125;
+ document.getElementById("snakeStatus").textContent = "Use as setas ou WASD para jogar.";
+ renderSnake();
+ snakeTimer = setInterval(snakeTick, tickMs);
+ }
+ document.getElementById("snakeStart").addEventListener("click", startSnake);
+ document.addEventListener("keydown", event => {
+ const directions = {
+ ArrowUp: { x: 0, y: -1 }, w: { x: 0, y: -1 },
+ ArrowDown: { x: 0, y: 1 }, s: { x: 0, y: 1 },
+ ArrowLeft: { x: -1, y: 0 }, a: { x: -1, y: 0 },
+ ArrowRight: { x: 1, y: 0 }, d: { x: 1, y: 0 }
+ };
+ const next = directions[event.key] || directions[event.key.toLowerCase()];
+ if (snakeRunning && next && (next.x !== -snakeDirection.x || next.y !== -snakeDirection.y)) {
+ snakeNextDirection = next;
+ event.preventDefault();
+ }
+ });
+ renderSnake();
+ async function saveSnakeScore(score) {
+ try {
+ const existing = await supabaseApi(
+ "/rest/v1/snake_scores?select=score&user_id=eq." + encodeURIComponent(currentUser.id) + "&limit=1",
+ {},
+ true
+ );
+ const best = Math.max(score, existing.length ? Number(existing[0].score) : 0);
+ await supabaseApi("/rest/v1/snake_scores?on_conflict=user_id", {
+ method: "POST",
+ headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+ body: { user_id: currentUser.id, score: best, updated_at: new Date().toISOString() }
+ }, true);
+ await loadSnakeLeaderboard();
+ } catch (error) {
+ document.getElementById("snakeLeaderboard").textContent = "Placar mundial indisponivel: " + error.message;
+ }
+ }
+ async function loadSnakeLeaderboard() {
+ if (!currentUser) return;
+ try {
+ const rows = await supabaseApi("/rest/v1/snake_scores?select=score,profiles(nickname)&order=score.desc&limit=5", {}, true);
+ document.getElementById("snakeLeaderboard").textContent = rows.length
+ ? "Placar mundial: " + rows.map((row, index) => (index + 1) + ". " + (row.profiles && row.profiles.nickname || "Jogador") + " (" + row.score + ")").join(" · ")
+ : "Placar mundial: ainda sem pontuacoes.";
+ } catch (error) {
+ document.getElementById("snakeLeaderboard").textContent = "Execute o SQL de jogos do README para ativar o placar mundial.";
+ }
+ }
+
+ let plazaChannel = null;
+ const plazaChat = document.getElementById("plazaChat");
+ function addPlazaMessage(message) {
+ const line = document.createElement("p");
+ line.className = "game-chat-line";
+ line.textContent = message.nickname + ": " + message.text;
+ plazaChat.appendChild(line);
+ while (plazaChat.children.length > 100) plazaChat.firstElementChild.remove();
+ plazaChat.scrollTop = plazaChat.scrollHeight;
+ }
+ async function connectPlaza() {
+ plazaChannel = await openGameChannel("plaza", {
+ "plaza-message": addPlazaMessage,
+ "plaza-map": map => {
+ const entry = game3dScenes.plaza || create3dScene("plaza", "plazaCanvas", "#182a26");
+ build3dMap(entry, map.name);
+ }
+ }, players => {
+ const list = document.getElementById("plazaPlayers");
+ list.replaceChildren();
+ players.forEach(player => {
+ list.appendChild(createGamePlayerPill(player));
+ });
+ updateScenePlayers(game3dScenes.plaza, players);
+ });
+ const history = await supabaseApi("/rest/v1/plaza_messages?select=message,profiles(nickname)&order=created_at.desc&limit=50", {}, true);
+ history.reverse().forEach(row => addPlazaMessage({
+ nickname: row.profiles && row.profiles.nickname || "Jogador",
+ text: row.message
+ }));
+ document.getElementById("plazaStatus").textContent = "Conectado: " + Object.values(plazaChannel.presenceState()).flat().length + " pessoa(s) online. Arraste a cena para explorar a praça.";
+ }
+ async function sendPlazaMessage() {
+ const input = document.getElementById("plazaMessage");
+ const text = input.value.trim();
+ if (!text) return;
+ try {
+ if (!plazaChannel) await connectPlaza();
+ await supabaseApi("/rest/v1/plaza_messages", {
+ method: "POST",
+ headers: { Prefer: "return=minimal" },
+ body: { user_id: currentUser.id, message: text }
+ }, true);
+ const message = { nickname: currentUser.nickname, text };
+ await sendGameEvent(plazaChannel, "plaza-message", message);
+ addPlazaMessage(message);
+ input.value = "";
+ } catch (error) {
+ document.getElementById("plazaStatus").textContent = error.message;
+ }
+ }
+ document.getElementById("plazaSend").addEventListener("click", sendPlazaMessage);
+ document.getElementById("openAvatarEditor").addEventListener("click", () => openGameScreen("avatar"));
+ document.getElementById("plazaMessage").addEventListener("keydown", event => {
+ if (event.key === "Enter") sendPlazaMessage();
+ });
+ document.getElementById("plazaMap").addEventListener("click", async () => {
+ const maps = ["Praca das Arvores", "Praca das Fontes", "Praca Neon"];
+ const map = maps[Math.floor(Math.random() * maps.length)];
+ try {
+ const entry = game3dScenes.plaza || create3dScene("plaza", "plazaCanvas", "#182a26");
+ build3dMap(entry, map);
+ if (plazaChannel) await sendGameEvent(plazaChannel, "plaza-map", { name: map });
+ } catch (error) {
+ document.getElementById("plazaStatus").textContent = error.message;
+ }
+ });
+ let drawChannel = null;
+ let drawAdminId = null;
+ let drawRound = 0;
+ let drawWord = "";
+ let pendingDrawWord = null;
+ let drawScores = {};
+ let drawPainterId = null;
+ let drawRoundSolved = false;
+ let drawTimer = null;
+ let drawClock = null;
+ let drawRoundEndsAt = 0;
+ const drawCanvas = document.getElementById("drawCanvas");
+ const drawContext = drawCanvas.getContext("2d");
+ let drawPointer = false;
+ drawContext.fillStyle = "#fff";
+ drawContext.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+ function drawLine(line) {
+ drawContext.strokeStyle = line.color || "#111827";
+ drawContext.lineWidth = line.width || 4;
+ drawContext.lineCap = "round";
+ drawContext.beginPath();
+ drawContext.moveTo(line.x1 * drawCanvas.width, line.y1 * drawCanvas.height);
+ drawContext.lineTo(line.x2 * drawCanvas.width, line.y2 * drawCanvas.height);
+ drawContext.stroke();
+ }
+ function drawPosition(event) {
+ const rect = drawCanvas.getBoundingClientRect();
+ return { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+ }
+ drawCanvas.addEventListener("pointerdown", event => {
+ if (!currentUser || !drawChannel || drawRound === 0 || drawPainterId !== currentUser.id) return;
+ drawPointer = true;
+ const pos = drawPosition(event);
+ drawCanvas.dataset.lastX = pos.x;
+ drawCanvas.dataset.lastY = pos.y;
+ drawCanvas.setPointerCapture(event.pointerId);
+ });
+ drawCanvas.addEventListener("pointermove", event => {
+ if (!drawPointer) return;
+ const pos = drawPosition(event);
+ const line = {
+ x1: Number(drawCanvas.dataset.lastX), y1: Number(drawCanvas.dataset.lastY),
+ x2: pos.x, y2: pos.y, color: "#7c3aed", width: 5
+ };
+ drawLine(line);
+ drawCanvas.dataset.lastX = pos.x;
+ drawCanvas.dataset.lastY = pos.y;
+ sendGameEvent(drawChannel, "draw-line", line).catch(error => {
+ document.getElementById("drawStatus").textContent = error.message;
+ });
+ });
+ drawCanvas.addEventListener("pointerup", () => { drawPointer = false; });
+ drawCanvas.addEventListener("pointercancel", () => { drawPointer = false; });
+ function updateDrawPlayers(players) {
+ const list = document.getElementById("drawPlayers");
+ list.replaceChildren();
+ players.forEach(player => {
+ list.appendChild(createGamePlayerPill(player, player.id === drawAdminId ? " · admin" : ""));
+ });
+ const online = players.slice().sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+ if (online.length && !online.some(player => player.id === drawAdminId)) drawAdminId = online[0].id;
+ document.getElementById("drawTransfer").disabled = !currentUser || currentUser.id !== drawAdminId || online.length < 2;
+ document.getElementById("drawStart").disabled = Boolean(currentUser && currentUser.id !== drawAdminId);
+ if (currentUser && currentUser.id === drawAdminId && drawRoundEndsAt > Date.now()) scheduleDrawAdvance();
+ }
+ function updateDrawScore() {
+ const text = Object.keys(drawScores).map(nickname => nickname + ": " + drawScores[nickname]).join(" · ");
+ document.getElementById("drawScore").textContent = "Rodada " + drawRound + "/10 · Placar: " + (text || "—");
+ }
+ async function beginDrawRound(round, totalMinutes) {
+ const players = Object.values(drawChannel.presenceState()).flat()
+ .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+ if (!players.length || !players.some(player => player.id === drawPainterId) && round > 1) {
+ drawAdminId = players[0] && players[0].id || drawAdminId;
+ }
+ if (drawAdminId !== currentUser.id) return;
+ drawRound = round;
+ drawPainterId = players.length ? players[(round - 1) % players.length].id : currentUser.id;
+ drawWord = drawingWords[Math.floor(Math.random() * drawingWords.length)];
+ drawRoundSolved = false;
+ const seconds = Math.max(1, Math.floor(totalMinutes * 60 / 10));
+ drawRoundEndsAt = Date.now() + seconds * 1000;
+ const state = {
+ round, painter: drawPainterId, scores: drawScores,
+ seconds, totalMinutes, matchOver: false,
+ status: "Rodada " + round + "/10 · Tema secreto para quem desenha."
+ };
+ document.getElementById("drawStatus").textContent =
+ state.status + (currentUser.id === drawPainterId ? " · Tema: " + drawWord : "");
+ document.getElementById("drawDuration").disabled = true;
+ updateDrawScore();
+ await sendGameEvent(drawChannel, "draw-clear", {});
+ drawContext.fillStyle = "#fff";
+ drawContext.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+ await sendGameEvent(drawChannel, "draw-state", state);
+ await Promise.all(Array.from(new Set([drawPainterId, drawAdminId])).map(userId =>
+ sendGameWhisper(userId, "draw-word", { round, word: drawWord })
+ ));
+ scheduleDrawAdvance();
+ updateDrawCountdown();
+ }
+ function scheduleDrawAdvance() {
+ clearTimeout(drawTimer);
+ if (!drawChannel || !currentUser || currentUser.id !== drawAdminId || !drawRoundEndsAt) return;
+ const totalMinutes = Number(document.getElementById("drawDuration").value);
+ drawTimer = setTimeout(() => {
+ if (drawRound < 10) beginDrawRound(drawRound + 1, totalMinutes).catch(error => showOnlineGameError("drawStatus", error));
+ else finishDrawMatch();
+ }, Math.max(0, drawRoundEndsAt - Date.now()));
+ }
+ function updateDrawCountdown() {
+ clearInterval(drawClock);
+ const countdown = document.getElementById("drawCountdown");
+ const update = () => {
+ const seconds = Math.max(0, Math.ceil((drawRoundEndsAt - Date.now()) / 1000));
+ countdown.textContent = seconds
+ ? "Tempo da rodada: " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
+ : "Rodada encerrada.";
+ };
+ update();
+ if (drawRoundEndsAt > Date.now()) drawClock = setInterval(update, 1000);
+ }
+ function finishDrawMatch() {
+ clearTimeout(drawTimer);
+ clearInterval(drawClock);
+ const winner = Object.keys(drawScores).sort((a, b) => drawScores[b] - drawScores[a])[0];
+ const status = winner ? "Partida encerrada! Vencedor: " + winner + " (" + drawScores[winner] + " pontos)." : "Partida encerrada sem pontuacao.";
+ document.getElementById("drawStatus").textContent = status;
+ document.getElementById("drawDuration").disabled = false;
+ sendGameEvent(drawChannel, "draw-state", {
+ round: 10, painter: null, scores: drawScores, matchOver: true, status
+ }).catch(error => showOnlineGameError("drawStatus", error));
+ }
+ async function connectDraw() {
+ drawChannel = await openGameChannel("draw", {
+ "draw-line": drawLine,
+ "draw-admin": state => {
+ drawAdminId = state.id;
+ updateDrawPlayers(Object.values(drawChannel.presenceState()).flat());
+ scheduleDrawAdvance();
+ },
+ "draw-state": state => {
+ drawRound = state.round;
+ drawPainterId = state.painter || null;
+ drawScores = state.scores || {};
+ drawRoundSolved = Boolean(state.solved);
+ if (state.totalMinutes) document.getElementById("drawDuration").value = String(state.totalMinutes);
+ document.getElementById("drawDuration").disabled = !state.matchOver && state.round > 0;
+ if (pendingDrawWord && pendingDrawWord.round === drawRound) {
+ drawWord = pendingDrawWord.word;
+ pendingDrawWord = null;
+ } else if (currentUser.id !== drawAdminId) drawWord = "";
+ clearTimeout(drawTimer);
+ drawRoundEndsAt = state.seconds ? Date.now() + state.seconds * 1000 : 0;
+ updateDrawCountdown();
+ document.getElementById("drawStatus").textContent =
+ state.status + (currentUser.id === drawPainterId && drawWord ? " · Tema: " + drawWord : "");
+ if (state.round > 0 && state.round <= 10 && state.seconds && currentUser.id === drawAdminId) scheduleDrawAdvance();
+ updateDrawScore();
+ },
+ "draw-guess": guess => {
+ if (currentUser && currentUser.id === drawAdminId && !drawRoundSolved &&
+ guess.text.trim().toLocaleLowerCase() === drawWord.toLocaleLowerCase()) {
+ drawRoundSolved = true;
+ drawScores[guess.nickname] = (drawScores[guess.nickname] || 0) + 1;
+ updateDrawScore();
+ const update = {
+ round: drawRound, painter: drawPainterId, scores: drawScores,
+ solved: true, seconds: 2, totalMinutes: Number(document.getElementById("drawDuration").value),
+ matchOver: false,
+ status: guess.nickname + " acertou! Proxima rodada em breve."
+ };
+ sendGameEvent(drawChannel, "draw-state", update).catch(error => showOnlineGameError("drawStatus", error));
+ drawRoundEndsAt = Date.now() + 1500;
+ updateDrawCountdown();
+ scheduleDrawAdvance();
+ document.getElementById("drawStatus").textContent = update.status;
+ }
+ },
+ "draw-clear": () => {
+ drawContext.fillStyle = "#fff";
+ drawContext.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+ }
+ }, updateDrawPlayers);
+ await openGameWhisper({
+ "draw-word": payload => {
+ if (payload.round !== drawRound) {
+ pendingDrawWord = payload;
+ return;
+ }
+ drawWord = payload.word;
+ if (currentUser.id === drawPainterId) {
+ document.getElementById("drawStatus").textContent += " · Tema: " + drawWord;
+ }
+ }
+ });
+ updateDrawPlayers(Object.values(drawChannel.presenceState()).flat());
+ document.getElementById("drawStatus").textContent = "Voce esta na sala. O participante mais antigo online administra a partida.";
+ }
+ const drawingWords = ["abacaxi", "bicicleta", "castelo", "cachorro", "guarda-chuva", "foguete", "violao", "sorvete", "montanha", "oculos", "tartaruga", "microfone"];
+ document.getElementById("drawStart").addEventListener("click", async () => {
+ try {
+ if (!drawChannel) await connectDraw();
+ if (!drawAdminId) drawAdminId = currentUser.id;
+ if (drawAdminId !== currentUser.id) throw new Error("Apenas o admin da sala pode configurar e iniciar a partida.");
+ drawScores = {};
+ const duration = Number(document.getElementById("drawDuration").value);
+ drawAdminId = currentUser.id;
+ await beginDrawRound(1, duration);
+ } catch (error) {
+ document.getElementById("drawStatus").textContent = error.message;
+ }
+ });
+ document.getElementById("drawTransfer").addEventListener("click", async () => {
+ try {
+ const players = Object.values(drawChannel.presenceState()).flat().sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+ const next = players.find(player => player.id !== drawAdminId);
+ if (!next) throw new Error("Nao ha outro jogador online para receber a administracao.");
+ drawAdminId = next.id;
+ await sendGameEvent(drawChannel, "draw-admin", { id: drawAdminId });
+ if (drawRound > 0 && drawWord) {
+ await sendGameWhisper(drawAdminId, "draw-word", { round: drawRound, word: drawWord });
+ }
+ updateDrawPlayers(players);
+ } catch (error) {
+ document.getElementById("drawStatus").textContent = error.message;
+ }
+ });
+ document.getElementById("drawGuessSend").addEventListener("click", async () => {
+ const input = document.getElementById("drawGuess");
+ if (!input.value.trim() || !drawChannel || currentUser.id === drawPainterId) return;
+ try {
+ await sendGameEvent(drawChannel, "draw-guess", { nickname: currentUser.nickname, text: input.value.trim() });
+ input.value = "";
+ } catch (error) {
+ document.getElementById("drawStatus").textContent = error.message;
+ }
+ });
+ document.getElementById("drawClear").addEventListener("click", async () => {
+ drawContext.fillStyle = "#fff";
+ drawContext.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+ if (drawChannel) await sendGameEvent(drawChannel, "draw-clear", {});
+ });
+ let murderChannel = null;
+ let murderRole = "";
+ let pendingMurderRole = null;
+ let murderAdminId = null;
+ let murderGame = null;
+ let murderClock = null;
+ const murderCanvas = document.getElementById("murderCanvas");
+ const murderMaps = ["Praca Central", "Museu Antigo", "Estacao Neon", "Jardim da Noite"];
+ function publicMurderState(state) {
+ const publicState = Object.assign({}, state);
+ delete publicState.roles;
+ return publicState;
+ }
+ function renderMurderMap(mapName) {
+ try {
+ const entry = game3dScenes.murder || create3dScene("murder", "murderCanvas", "#18202c");
+ if (entry.mapName !== mapName) build3dMap(entry, mapName);
+ if (murderChannel) updateScenePlayers(entry, Object.values(murderChannel.presenceState()).flat());
+ } catch (error) {
+ document.getElementById("murderStatus").textContent = error.message;
+ }
+ }
+ function updateMurderPlayers(players) {
+ const list = document.getElementById("murderPlayers");
+ const target = document.getElementById("murderTarget");
+ list.replaceChildren();
+ const selected = target.value;
+ target.replaceChildren(new Option("Escolha um jogador", ""));
+ players.forEach(player => {
+ const alive = !murderGame || murderGame.alive[player.id] !== false;
+ list.appendChild(createGamePlayerPill(player, alive ? "" : " · eliminado"));
+ if (alive && player.id !== currentUser.id) target.add(new Option(player.nickname, player.id));
+ });
+ updateScenePlayers(game3dScenes.murder, players);
+ if (players.some(player => player.id === selected)) target.value = selected;
+ const oldest = players.slice().sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))[0];
+ if (!murderAdminId || !players.some(player => player.id === murderAdminId)) murderAdminId = oldest && oldest.id;
+ if (murderGame && murderGame.adminId !== murderAdminId) {
+ murderGame.adminId = murderAdminId;
+ if (currentUser.id === murderAdminId) {
+ sendGameEvent(murderChannel, "murder-state", publicMurderState(murderGame)).catch(error => showOnlineGameError("murderStatus", error));
+ }
+ }
+ document.getElementById("murderAction").disabled =
+ !currentUser || (!murderGame && murderAdminId !== currentUser.id) ||
+ Boolean(murderGame && (!murderGame.active || murderGame.alive[currentUser.id] === false));
+ document.getElementById("murderAction").textContent = murderGame && murderGame.active
+ ? murderRole === "Impostor" ? "Eliminar alvo" : murderRole === "Xerife" || murderRole === "Xerife substituto" || murderRole === "Vingador" ? "Usar arma" : "Procurar / pegar item"
+ : murderAdminId === currentUser.id ? "Iniciar partida" : "Aguardando admin";
+ }
+ function applyMurderState(state) {
+ murderGame = state;
+ if (state.roles) murderRole = state.roles[currentUser.id] || "";
+ else if (pendingMurderRole && pendingMurderRole.gameId === state.gameId) {
+ murderRole = pendingMurderRole.role;
+ pendingMurderRole = null;
+ }
+ renderMurderMap(state.map);
+ const left = Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000));
+ const extra = state.weapon === "faca" && state.knifeExpiresAt > Date.now()
+ ? " · Faca no chao: " + Math.ceil((state.knifeExpiresAt - Date.now()) / 1000) + "s"
+ : state.weapon === "arma" ? " · Arma do xerife disponivel ate o fim" : "";
+ document.getElementById("murderStatus").textContent = state.active
+ ? "Seu papel: " + murderRole + " · " + state.map + " · " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + extra
+ : state.result || "Partida encerrada.";
+ document.getElementById("murderAction").disabled = !state.active || state.alive[currentUser.id] === false;
+ updateMurderPlayers(murderChannel ? Object.values(murderChannel.presenceState()).flat() : []);
+ }
+ async function broadcastMurderState() {
+ if (!murderChannel || !murderGame) return;
+ await sendGameEvent(murderChannel, "murder-state", publicMurderState(murderGame));
+ applyMurderState(murderGame);
+ }
+ async function processMurderAction(action) {
+ if (!murderGame || !murderGame.active || action.adminId !== murderAdminId) return;
+ const actor = action.actorId;
+ const target = action.targetId;
+ if (!murderGame.alive[actor]) return;
+ if (action.type === "pickup-knife") {
+ if (murderGame.weapon !== "faca" || murderGame.knifeExpiresAt < Date.now() ||
+ murderGame.avengerId || murderGame.roles[actor] !== "Inocente") return;
+ murderGame.roles[actor] = "Vingador";
+ murderGame.avengerId = actor;
+ murderGame.weapon = "";
+ if (actor === currentUser.id) murderRole = "Vingador";
+ await sendGameWhisper(actor, "murder-role", { gameId: murderGame.gameId, role: "Vingador" });
+ } else if (action.type === "pickup-gun") {
+ if (murderGame.weapon !== "arma" || murderGame.roles[actor] !== "Inocente" ||
+ murderGame.sheriffWeaponHolder) return;
+ murderGame.roles[actor] = "Xerife substituto";
+ murderGame.sheriffWeaponHolder = actor;
+ if (actor === currentUser.id) murderRole = "Xerife substituto";
+ await sendGameWhisper(actor, "murder-role", { gameId: murderGame.gameId, role: "Xerife substituto" });
+ } else if (action.type === "kill" || action.type === "shoot") {
+ if (!target || !murderGame.alive[target] || actor === target) return;
+ const role = murderGame.roles[actor];
+ if (action.type === "kill" && role !== "Impostor") return;
+ if (action.type === "shoot" && role !== "Xerife" && role !== "Xerife substituto" && role !== "Vingador") return;
+ murderGame.alive[target] = false;
+ if (murderGame.sheriffWeaponHolder === target) murderGame.sheriffWeaponHolder = null;
+ if (murderGame.roles[target] === "Impostor") {
+ murderGame.impostorDefeated = true;
+ murderGame.weapon = "faca";
+ murderGame.knifeExpiresAt = Date.now() + 15000;
+ } else if (murderGame.roles[target] === "Xerife" || murderGame.roles[target] === "Xerife substituto") {
+ murderGame.weapon = "arma";
+ murderGame.knifeExpiresAt = 0;
+ } else if ((murderGame.roles[actor] === "Xerife" || murderGame.roles[actor] === "Xerife substituto") && action.type === "shoot") {
+ murderGame.alive[actor] = false;
+ murderGame.weapon = "arma";
+ }
+ const impostorAlive = Object.keys(murderGame.roles).some(id =>
+ murderGame.roles[id] === "Impostor" && murderGame.alive[id]
+ );
+ const innocentsAlive = Object.keys(murderGame.roles).some(id =>
+ murderGame.roles[id] !== "Impostor" && murderGame.alive[id]
+ );
+ if (!impostorAlive && !murderGame.impostorDefeated && murderGame.active) {
+ murderGame.active = false;
+ murderGame.result = "O impostor foi derrotado. Os inocentes venceram!";
+ } else if (!innocentsAlive) {
+ murderGame.active = false;
+ murderGame.result = "O impostor eliminou todos os inocentes e venceu!";
+ }
+ } else if (action.type === "search") {
+ if (murderGame.weapon === "faca" && murderGame.knifeExpiresAt <= Date.now()) murderGame.weapon = "";
+ }
+ await broadcastMurderState();
+ }
+ document.getElementById("murderJoin").addEventListener("click", async () => {
+ try {
+ murderChannel = await openGameChannel("murder", {
+ "murder-start": applyMurderState,
+ "murder-state": applyMurderState,
+ "murder-action": action => {
+ if (currentUser.id === murderAdminId) processMurderAction(action).catch(error => showOnlineGameError("murderStatus", error));
+ }
+ }, updateMurderPlayers);
+ await openGameWhisper({
+ "murder-role": payload => {
+ if (murderGame && payload.gameId === murderGame.gameId) {
+ murderRole = payload.role;
+ updateMurderPlayers(Object.values(murderChannel.presenceState()).flat());
+ } else pendingMurderRole = payload;
+ }
+ });
+ document.getElementById("murderStatus").textContent = "Conectado. O jogador mais antigo online administra a partida.";
+ updateMurderPlayers(Object.values(murderChannel.presenceState()).flat());
+ } catch (error) {
+ document.getElementById("murderStatus").textContent = error.message;
+ }
+ });
+ document.getElementById("murderAction").addEventListener("click", async () => {
+ if (!murderChannel) return;
+ try {
+ if (!murderGame || !murderGame.active) {
+ const players = Object.values(murderChannel.presenceState()).flat();
+ if (murderAdminId !== currentUser.id) throw new Error("Apenas o jogador mais antigo online pode iniciar a partida.");
+ if (players.length < 3) throw new Error("Sao necessarios pelo menos 3 jogadores online.");
+ const shuffled = players.slice().sort(() => Math.random() - 0.5);
+ const roles = {};
+ const alive = {};
+ shuffled.forEach((player, index) => {
+ roles[player.id] = index === 0 ? "Impostor" : index === 1 ? "Xerife" : "Inocente";
+ alive[player.id] = true;
+ });
+ const map = murderMaps[Math.floor(Math.random() * murderMaps.length)];
+ murderGame = {
+ active: true, gameId: crypto.randomUUID(), roles, alive, map, adminId: currentUser.id,
+ endsAt: Date.now() + 5 * 60 * 1000, weapon: "", knifeExpiresAt: 0,
+ avengerId: null, result: ""
+ };
+ murderAdminId = currentUser.id;
+ await sendGameEvent(murderChannel, "murder-start", publicMurderState(murderGame));
+ await Promise.all(players.map(player =>
+ sendGameWhisper(player.id, "murder-role", { gameId: murderGame.gameId, role: roles[player.id] })
+ ));
+ applyMurderState(murderGame);
+ clearInterval(murderClock);
+ murderClock = setInterval(() => {
+ if (murderGame && murderGame.active && Date.now() >= murderGame.endsAt) {
+ murderGame.active = false;
+ murderGame.result = murderGame.impostorDefeated
+ ? "O impostor foi derrotado. Os inocentes venceram!"
+ : "O tempo acabou. O impostor venceu!";
+ broadcastMurderState().catch(error => showOnlineGameError("murderStatus", error));
+ clearInterval(murderClock);
+ } else if (murderGame && murderGame.active && murderGame.weapon === "faca" && Date.now() >= murderGame.knifeExpiresAt) {
+ murderGame.weapon = "";
+ if (murderGame.impostorDefeated) {
+ murderGame.active = false;
+ murderGame.result = "O impostor foi derrotado. Os inocentes venceram!";
+ }
+ broadcastMurderState().catch(error => showOnlineGameError("murderStatus", error));
+ } else if (murderGame && murderGame.active) broadcastMurderState().catch(error => showOnlineGameError("murderStatus", error));
+ }, 1000);
+ return;
+ }
+ const action = {
+ adminId: murderAdminId, actorId: currentUser.id,
+ targetId: document.getElementById("murderTarget").value,
+ type: murderRole === "Impostor" ? "kill"
+ : murderRole === "Xerife" || murderRole === "Xerife substituto" || murderRole === "Vingador" ? "shoot" : "search"
+ };
+ if (action.type === "search" && murderGame.weapon === "faca" && Date.now() <= murderGame.knifeExpiresAt) action.type = "pickup-knife";
+ else if (action.type === "search" && murderGame.weapon === "arma") action.type = "pickup-gun";
+ if ((action.type === "kill" || action.type === "shoot") && !action.targetId) throw new Error("Escolha um jogador como alvo.");
+ if (currentUser.id === murderAdminId) await processMurderAction(action);
+ else await sendGameEvent(murderChannel, "murder-action", action);
+ } catch (error) {
+ document.getElementById("murderStatus").textContent = error.message;
+ }
+ });
+ function showOnlineGameError(id, error) {
+ document.getElementById(id).textContent = error.message;
+ }
+ document.getElementById("murderCanvas").setAttribute("tabindex", "0");
 
  let ticTacBoard = Array(9).fill("");
  let ticTacFinished = false;
@@ -1062,7 +2337,6 @@ audioEl.currentTime);
  document.getElementById("mAuthor").value = currentUser ? currentUser.nickname : "";
  openModal("modalAdd");
  } },
- { label: "Jogos", grad: GRADS[3], action: showGamesPage },
  { label: "Perfil & Conta", grad: GRADS[1], action: () => { loadProfileUI();
 openModal("modalProfile"); } },
  { label: "Playlists", grad: GRADS[2], action: () => { renderPlaylists();
@@ -1074,6 +2348,7 @@ openModal("modalPlaylists"); } }
  stackItems.forEach((item, i) => {
  const el = document.createElement("div");
  el.className = "stack-cd";
+ el.dataset.label = item.label;
  const baseY = -i * 34;
  el.style.setProperty("--base-y", baseY + "px");
  el.style.background = item.grad;
@@ -1109,11 +2384,16 @@ openModal("modalPlaylists"); } }
  return;
  }
  if (audioFile.size > 670 * 1024 * 1024) {
- showToast("O MP3 deve ter no maximo 670 MB.");
+ showToast("O MP3 deve ter no maximo 670 MiB.");
  return;
  }
  const saveButton = document.getElementById("saveCdBtn");
+ const uploadProgress = document.getElementById("audioUploadProgress");
+ const uploadStatus = document.getElementById("audioUploadStatus");
  saveButton.disabled = true;
+ uploadProgress.value = 0;
+ uploadProgress.hidden = true;
+ uploadStatus.textContent = "";
  try {
  const coverData = coverFile ? await readFileAsDataURL(coverFile) : "";
  const result = await apiRequest("/api/tracks", {
@@ -1126,11 +2406,14 @@ openModal("modalPlaylists"); } }
  document.getElementById("mTitle").value = "";
  document.getElementById("mAudioFile").value = "";
  document.getElementById("mCoverFile").value = "";
+ uploadProgress.hidden = true;
+ uploadStatus.textContent = "";
  closeModals();
  renderMural();
  renderArtistDirectory();
  showToast("Musica publicada no seu perfil.");
  } catch (error) {
+ uploadStatus.textContent = error.message;
  showToast(error.message);
  } finally {
  saveButton.disabled = false;
@@ -1680,19 +2963,140 @@ openModal("modalPlaylists"); } }
  function storageObjectPath(path) {
  return path.split("/").map(encodeURIComponent).join("/");
  }
- async function uploadMedia(media, userId, folder, maxBytes, label, mediaType) {
+ async function uploadMedia(media, userId, folder, maxBytes, label, mediaType, onProgress) {
  if (!media) return "";
  const blob = media instanceof Blob
  ? media.slice(0, media.size, mediaType || media.type)
  : dataUrlToBlob(media, maxBytes, label);
  if (blob.size > maxBytes) throw new Error("Arquivo de " + label + " excede o limite.");
  const filePath = userId + "/" + folder + "/" + crypto.randomUUID() + "." + storageExtension(blob.type);
+ if (media instanceof Blob && label === "audio") {
+ await uploadTus(blob, filePath, onProgress);
+ } else {
  await supabaseApi("/storage/v1/object/" + SUPABASE_BUCKET + "/" + storageObjectPath(filePath), {
  method: "POST",
  headers: { "Content-Type": blob.type },
  body: blob
  }, true);
+ }
  return supabaseBaseUrl() + "/storage/v1/object/public/" + SUPABASE_BUCKET + "/" + storageObjectPath(filePath);
+ }
+ function tusEndpoint() {
+ const projectUrl = new URL(SUPABASE_URL.trim());
+ const hostname = projectUrl.hostname.endsWith(".supabase.co")
+ ? projectUrl.hostname.replace(/\.supabase\.co$/, ".storage.supabase.co")
+ : projectUrl.host;
+ return projectUrl.protocol + "//" + hostname + "/storage/v1/upload/resumable";
+ }
+ function tusMetadata(values) {
+ return Object.keys(values).map(key => key + " " + btoa(values[key])).join(",");
+ }
+ async function tusRequest(url, method, headers, body) {
+ const token = await getSupabaseAccessToken();
+ if (!token) throw new Error("Sua sessao expirou. Entre novamente e tente publicar a musica.");
+ let response;
+ try {
+ response = await fetch(url, {
+ method,
+ headers: Object.assign({
+ apikey: SUPABASE_KEY.trim(),
+ Authorization: "Bearer " + token,
+ "Tus-Resumable": "1.0.0"
+ }, headers || {}),
+ body: body === undefined ? null : body
+ });
+ } catch (error) {
+ const networkError = new Error("Falha de conexao durante o envio do MP3: " + error.message);
+ networkError.retryable = true;
+ throw networkError;
+ }
+ return response;
+ }
+ async function tusErrorMessage(response) {
+ const text = await response.text();
+ let details = text;
+ if (text) {
+ try {
+ const data = JSON.parse(text);
+ details = data.message || data.error || data.error_description || text;
+ } catch (error) {
+ details = text;
+ }
+ }
+ let message;
+ if (response.status === 413 || /maximum.*(size|file)|file.*too large|payload too large/i.test(details)) {
+ message = "O Supabase recusou o arquivo por tamanho. No plano Free, o limite global e 50 MB; para 670 MiB, o projeto precisa estar no Pro ou superior e o limite global em Storage > Settings deve permitir 702545920 bytes. O limite do bucket sozinho nao ultrapassa o limite global.";
+ } else if (response.status === 401) {
+ message = "A sessao foi recusada pelo Supabase. Entre novamente e tente publicar a musica.";
+ } else if (response.status === 403 && /row.level|policy|permission/i.test(details)) {
+ message = "O Supabase bloqueou o upload pelas politicas do Storage. Execute novamente o SQL de configuracao do README.md e entre novamente na conta.";
+ } else {
+ message = "Falha no upload resumivel do Supabase (HTTP " + response.status + "): " + (details || response.statusText);
+ }
+ const error = new Error(message);
+ error.retryable = response.status === 409 || response.status === 429 || response.status >= 500;
+ return error;
+ }
+ async function uploadTus(file, filePath, onProgress) {
+ const endpoint = tusEndpoint();
+ const commonHeaders = { "Tus-Resumable": "1.0.0" };
+ const createResponse = await tusRequest(endpoint, "POST", {
+ "Upload-Length": String(file.size),
+ "Upload-Metadata": tusMetadata({
+ bucketName: SUPABASE_BUCKET,
+ objectName: filePath,
+ contentType: file.type,
+ cacheControl: "3600"
+ }),
+ "x-upsert": "false"
+ });
+ if (createResponse.status !== 201) throw await tusErrorMessage(createResponse);
+ const location = createResponse.headers.get("Location");
+ if (!location) throw new Error("O Supabase nao retornou o endereco da sessao de upload resumivel.");
+ const uploadUrl = new URL(location, endpoint);
+ if (uploadUrl.origin !== new URL(endpoint).origin) {
+ throw new Error("O Supabase retornou um endereco de upload inesperado.");
+ }
+ let failures = 0;
+ let offset = 0;
+ if (onProgress) onProgress(0, file.size);
+ while (offset < file.size) {
+ try {
+ const headResponse = await tusRequest(uploadUrl.href, "HEAD", commonHeaders);
+ if (!headResponse.ok) throw await tusErrorMessage(headResponse);
+ const serverOffset = Number(headResponse.headers.get("Upload-Offset"));
+ if (!Number.isSafeInteger(serverOffset) || serverOffset < 0 || serverOffset > file.size) {
+ throw new Error("O Supabase retornou uma posicao de upload invalida.");
+ }
+ offset = serverOffset;
+ if (onProgress) onProgress(offset, file.size);
+ if (offset >= file.size) break;
+ const chunk = file.slice(offset, Math.min(offset + 6 * 1024 * 1024, file.size));
+ const patchResponse = await tusRequest(uploadUrl.href, "PATCH", {
+ "Content-Type": "application/offset+octet-stream",
+ "Upload-Offset": String(offset)
+ }, chunk);
+ if (patchResponse.status !== 204) {
+ if (patchResponse.status === 409 || patchResponse.status === 429 || patchResponse.status >= 500) {
+ const retryError = new Error("Upload temporariamente indisponivel (HTTP " + patchResponse.status + ").");
+ retryError.retryable = true;
+ throw retryError;
+ }
+ throw await tusErrorMessage(patchResponse);
+ }
+ const nextOffset = Number(patchResponse.headers.get("Upload-Offset"));
+ if (!Number.isSafeInteger(nextOffset) || nextOffset <= offset || nextOffset > file.size) {
+ throw new Error("O Supabase retornou uma posicao de upload invalida.");
+ }
+ offset = nextOffset;
+ failures = 0;
+ if (onProgress) onProgress(offset, file.size);
+ } catch (error) {
+ failures++;
+ if (failures > 5 || error.retryable !== true) throw error;
+ await new Promise(resolve => setTimeout(resolve, Math.min(failures * 2000, 10000)));
+ }
+ }
  }
  function pendingAvatarStorageKey(email) {
  return "projeto-resenha-pending-avatar:" + email.toLowerCase();
@@ -1805,7 +3209,13 @@ openModal("modalPlaylists"); } }
  const authUser = await fetchAuthenticatedSupabaseUser();
  const owner = await mapAuthUser(authUser);
  const id = crypto.randomUUID();
- const audioUrl = await uploadMedia(body.audio || "", owner.id, id + "/audio", 670 * 1024 * 1024, "audio", "audio/mpeg");
+ const audioUrl = await uploadMedia(body.audio || "", owner.id, id + "/audio", 670 * 1024 * 1024, "audio", "audio/mpeg", (uploaded, total) => {
+ const progress = document.getElementById("audioUploadProgress");
+ const status = document.getElementById("audioUploadStatus");
+ progress.hidden = false;
+ progress.value = total ? Math.floor(uploaded / total * 100) : 0;
+ status.textContent = "Enviando MP3: " + progress.value + "%";
+ });
  const coverUrl = await uploadMedia(body.cover || "", owner.id, id + "/cover", 2 * 1024 * 1024, "capa");
  const rows = await supabaseApi(
  "/rest/v1/tracks?select=id,user_id,title,audio_url,cover_url,created_at",
@@ -1994,6 +3404,7 @@ openModal("modalPlaylists"); } }
  document.getElementById("logoutBtn").onclick = async () => {
  try {
  await apiRequest("/api/logout", { method: "POST", body: "{}" });
+ await closeGameChannels();
  audioEl.pause();
  playRequest = null;
  audioEl.removeAttribute("src");
