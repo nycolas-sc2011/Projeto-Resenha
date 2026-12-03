@@ -6,7 +6,7 @@ O aplicativo fica em `main.html`. Login, banco de dados e arquivos sao hospedado
 
 O CD "Jogos" da tela de entrada abre jogos locais que funcionam sem login ou conexao com o Supabase.
 
-Os arquivos MP3 sao enviados ao bucket `resenha-media` do Supabase Storage; `public.tracks.audio_url` guarda o endereco e os dados da faixa. O player so lista arquivos existentes nesse bucket, nao links externos. Publique apenas audio que voce tenha direito de compartilhar; o app nao tenta ocultar a origem ou contornar licencas.
+Os arquivos MP3 de ate 670 MiB (702545920 bytes, cerca de 703 MB decimais) sao enviados diretamente como dados binarios ao bucket `resenha-media` do Supabase Storage; o app nao os converte para Base64, evitando aumentar o tamanho do envio e o consumo de memoria. `public.tracks.audio_url` guarda o endereco da faixa. O player so lista arquivos existentes nesse bucket, nao links externos. Publique apenas audio que voce tenha direito de compartilhar; o app nao tenta ocultar a origem ou contornar licencas.
 
 ## Configurar o Supabase
 
@@ -210,7 +210,7 @@ values (
   'resenha-media',
   'resenha-media',
   true,
-  52428800,
+  702545920,
   array['image/png', 'image/jpeg', 'image/webp', 'audio/mpeg', 'audio/mp3']
 )
 on conflict (id) do update set
@@ -228,4 +228,4 @@ create policy "authenticated users upload resenha media" on storage.objects for 
 notify pgrst, 'reload schema';
 ```
 
-O trigger valida o dominio tambem no servidor. O upload do MP3 aceita arquivos de ate 50 MB e exige uma sessao autenticada; a politica de insercao no Storage foi simplificada para evitar bloqueios por caminho. Os registros de musicas continuam limitados ao dono pela politica RLS de `public.tracks`. Se ja existir a politica `Permitir inserir em tracks`, este bloco a remove antes de criar a politica segura. Nunca configure INSERT para `public` com `WITH CHECK (true)`, pois isso permite publicacao anonima. As capas e os audios ficam publicamente acessiveis para que o mural possa ser ouvido sem expor chaves privadas. O HTML usa apenas a chave publica; nunca publique uma chave `service_role`.
+O trigger valida o dominio tambem no servidor. O upload do MP3 aceita arquivos de ate 670 MiB (702545920 bytes) e exige uma sessao autenticada; confirme tambem que o limite global de tamanho de arquivos do projeto Supabase permite esse tamanho. A politica de insercao no Storage foi simplificada para evitar bloqueios por caminho. Os registros de musicas continuam limitados ao dono pela politica RLS de `public.tracks`. Se ja existir a politica `Permitir inserir em tracks`, este bloco a remove antes de criar a politica segura. Nunca configure INSERT para `public` com `WITH CHECK (true)`, pois isso permite publicacao anonima. As capas e os audios ficam publicamente acessiveis para que o mural possa ser ouvido sem expor chaves privadas. O HTML usa apenas a chave publica; nunca publique uma chave `service_role`.

@@ -420,7 +420,7 @@ rgba(255,255,255,0.18) 100%);
  <h2>Novo CD no Projeto Resenha</h2>
  <div class="field"><label>Nome da Musica *</label><input type="text" id="mTitle" placeholder="Ex: Resenha de Sexta"></div>
  <div class="field"><label>Artista</label><input type="text" id="mAuthor" readonly></div>
- <div class="field"><label>Arquivo MP3 (obrigatorio, maximo 50 MB)</label><input type="file" id="mAudioFile" accept=".mp3,audio/mpeg,audio/mp3" required></div>
+ <div class="field"><label>Arquivo MP3 (obrigatorio, maximo 670 MB)</label><input type="file" id="mAudioFile" accept=".mp3,audio/mpeg,audio/mp3" required></div>
  <div class="field"><label>Capa do CD (opcional)</label><input type="file" id="mCoverFile" accept="image/*"></div>
  <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
  <button class="btn" onclick="closeModals()">Cancelar</button>
@@ -1108,20 +1108,17 @@ openModal("modalPlaylists"); } }
  showToast("Selecione um arquivo MP3 para publicar.");
  return;
  }
- if (audioFile.size > 50 * 1024 * 1024) {
- showToast("O MP3 deve ter no maximo 50 MB.");
+ if (audioFile.size > 670 * 1024 * 1024) {
+ showToast("O MP3 deve ter no maximo 670 MB.");
  return;
  }
  const saveButton = document.getElementById("saveCdBtn");
  saveButton.disabled = true;
  try {
- const [audioData, coverData] = await Promise.all([
- readFileAsDataURL(audioFile, "audio/mpeg"),
- coverFile ? readFileAsDataURL(coverFile) : Promise.resolve("")
- ]);
+ const coverData = coverFile ? await readFileAsDataURL(coverFile) : "";
  const result = await apiRequest("/api/tracks", {
  method: "POST",
- body: JSON.stringify({ title, audio: audioData, cover: coverData })
+ body: { title, audio: audioFile, cover: coverData }
  });
  const newCd = toClientTrack(result.track, 0);
  cds.unshift(newCd);
@@ -1683,9 +1680,12 @@ openModal("modalPlaylists"); } }
  function storageObjectPath(path) {
  return path.split("/").map(encodeURIComponent).join("/");
  }
- async function uploadMedia(dataUrl, userId, folder, maxBytes, label) {
- if (!dataUrl) return "";
- const blob = dataUrlToBlob(dataUrl, maxBytes, label);
+ async function uploadMedia(media, userId, folder, maxBytes, label, mediaType) {
+ if (!media) return "";
+ const blob = media instanceof Blob
+ ? media.slice(0, media.size, mediaType || media.type)
+ : dataUrlToBlob(media, maxBytes, label);
+ if (blob.size > maxBytes) throw new Error("Arquivo de " + label + " excede o limite.");
  const filePath = userId + "/" + folder + "/" + crypto.randomUUID() + "." + storageExtension(blob.type);
  await supabaseApi("/storage/v1/object/" + SUPABASE_BUCKET + "/" + storageObjectPath(filePath), {
  method: "POST",
@@ -1805,7 +1805,7 @@ openModal("modalPlaylists"); } }
  const authUser = await fetchAuthenticatedSupabaseUser();
  const owner = await mapAuthUser(authUser);
  const id = crypto.randomUUID();
- const audioUrl = await uploadMedia(body.audio || "", owner.id, id + "/audio", 50 * 1024 * 1024, "audio");
+ const audioUrl = await uploadMedia(body.audio || "", owner.id, id + "/audio", 670 * 1024 * 1024, "audio", "audio/mpeg");
  const coverUrl = await uploadMedia(body.cover || "", owner.id, id + "/cover", 2 * 1024 * 1024, "capa");
  const rows = await supabaseApi(
  "/rest/v1/tracks?select=id,user_id,title,audio_url,cover_url,created_at",
