@@ -139,6 +139,15 @@ create trigger on_resenha_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_resenha_user();
 
+insert into public.profiles (id, name, nickname)
+select
+  u.id,
+  left(coalesce(nullif(btrim(u.raw_user_meta_data ->> 'name'), ''), 'Estudante'), 80),
+  left(coalesce(nullif(btrim(u.raw_user_meta_data ->> 'nickname'), ''), 'estudante'), 40)
+from auth.users u
+where lower(u.email) ~ '^[a-z0-9._%+-]+@aluno\.ifsc\.edu\.br$'
+on conflict (id) do nothing;
+
 create or replace function public.save_user_playlists(p_playlists jsonb)
 returns void
 language plpgsql

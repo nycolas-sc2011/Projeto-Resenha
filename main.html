@@ -1487,6 +1487,21 @@ openModal("modalPlaylists"); } }
  function pendingAvatarStorageKey(email) {
  return "projeto-resenha-pending-avatar:" + email.toLowerCase();
  }
+ function unpackSupabaseAuthResponse(response) {
+ const session = response && response.session && response.session.access_token
+ ? response.session
+ : response && response.access_token && response.refresh_token
+ ? response
+ : null;
+ const user = response && response.user
+ ? response.user
+ : session && session.user
+ ? session.user
+ : response && response.id
+ ? response
+ : null;
+ return { session, user };
+ }
  async function updateSupabaseProfile(body, user) {
  if (!user) throw new Error("Entre na sua conta para alterar o perfil.");
  const name = String(body.name || "").trim();
@@ -1529,13 +1544,16 @@ openModal("modalPlaylists"); } }
  method: "POST",
  body: { email, password, data: { name, nickname } }
  }, null);
- if (!result.user) throw new Error("O Supabase nao retornou os dados da conta.");
- if (!result.session) {
+ const authResponse = unpackSupabaseAuthResponse(result);
+ if (!authResponse.user || !authResponse.user.id) {
+ throw new Error("O Supabase nao retornou os dados da conta. Confira a resposta do cadastro e o projeto configurado.");
+ }
+ if (!authResponse.session) {
  if (body.avatar) localStorage.setItem(pendingAvatarStorageKey(email), body.avatar);
  return { requiresEmailConfirmation: true };
  }
- saveSupabaseSession(result.session);
- let user = await mapAuthUser(result.user);
+ saveSupabaseSession(authResponse.session);
+ let user = await mapAuthUser(authResponse.user);
  if (body.avatar) {
  user = (await updateSupabaseProfile({ name, nickname, avatar: body.avatar }, user)).user;
  }
@@ -1550,9 +1568,12 @@ openModal("modalPlaylists"); } }
  method: "POST",
  body: { email, password: body.password }
  }, null);
- if (!result.user || !result.session) throw new Error("O Supabase nao retornou uma sessao valida.");
- saveSupabaseSession(result.session);
- let user = await mapAuthUser(result.user);
+ const authResponse = unpackSupabaseAuthResponse(result);
+ if (!authResponse.user || !authResponse.user.id || !authResponse.session) {
+ throw new Error("O Supabase nao retornou uma sessao valida.");
+ }
+ saveSupabaseSession(authResponse.session);
+ let user = await mapAuthUser(authResponse.user);
  const pendingAvatarKey = pendingAvatarStorageKey(email);
  const pendingAvatar = localStorage.getItem(pendingAvatarKey);
  if (pendingAvatar) {
