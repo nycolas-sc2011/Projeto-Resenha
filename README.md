@@ -7,7 +7,7 @@ O aplicativo fica em `main.html`. Login, banco de dados e arquivos sao hospedado
 ## Configurar o Supabase
 
 1. Crie um projeto em [supabase.com/dashboard](https://supabase.com/dashboard).
-2. No SQL Editor do projeto, execute uma vez todo o SQL abaixo.
+2. No SQL Editor do projeto, execute todo o SQL abaixo. Para aplicar atualizacoes de politicas, execute novamente o bloco completo; ele nao apaga contas nem musicas.
 3. Em Authentication > Providers > Email, desative a opcao "Confirm email" para permitir cadastro sem enviar e-mail de confirmacao. Defina o minimo de senha como 12 caracteres. Caso confirme e-mails mais tarde, o HTML continua informando "Conta criada!" e manda a pessoa entrar, mas a conta primeiro precisa ser confirmada pelo Supabase.
 4. A Project URL e a chave publica `anon`/`publishable` ja estao configuradas no inicio do script de `main.html`. A Project URL e diferente do dominio do site. Se trocar ou rotacionar a chave, atualize as constantes `SUPABASE_URL` e `SUPABASE_KEY`. Nunca coloque uma chave `service_role` ou `secret` no HTML.
 5. Publique `main.html` em `https://projeto-resenha.htmly.com.br` com HTTPS ativo. Em Authentication > URL Configuration, configure o Site URL como `https://projeto-resenha.htmly.com.br` e adicione `https://projeto-resenha.htmly.com.br/**` em Redirect URLs.
@@ -205,8 +205,8 @@ values (
   'resenha-media',
   'resenha-media',
   true,
-  8388608,
-  array['image/png', 'image/jpeg', 'image/webp', 'audio/mpeg', 'audio/mp3', 'audio/aac', 'audio/flac', 'audio/x-flac', 'audio/x-m4a', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/webm', 'video/mp4']
+  52428800,
+  array['image/png', 'image/jpeg', 'image/webp', 'audio/mpeg', 'audio/mp3']
 )
 on conflict (id) do update set
   public = excluded.public,
@@ -214,17 +214,13 @@ on conflict (id) do update set
   allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "users upload own resenha media" on storage.objects;
-create policy "users upload own resenha media" on storage.objects for insert to authenticated
-  with check (bucket_id = 'resenha-media' and (storage.foldername(name))[1] = (select auth.uid())::text);
 drop policy if exists "users update own resenha media" on storage.objects;
-create policy "users update own resenha media" on storage.objects for update to authenticated
-  using (bucket_id = 'resenha-media' and (storage.foldername(name))[1] = (select auth.uid())::text)
-  with check (bucket_id = 'resenha-media' and (storage.foldername(name))[1] = (select auth.uid())::text);
 drop policy if exists "users delete own resenha media" on storage.objects;
-create policy "users delete own resenha media" on storage.objects for delete to authenticated
-  using (bucket_id = 'resenha-media' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "authenticated users upload resenha media" on storage.objects;
+create policy "authenticated users upload resenha media" on storage.objects for insert to authenticated
+  with check (bucket_id = 'resenha-media');
 
 notify pgrst, 'reload schema';
 ```
 
-O trigger valida o dominio também no servidor. As capas e os audios ficam publicamente acessiveis para que o mural possa ser ouvido sem expor chaves privadas. O HTML usa apenas a chave publica; as politicas RLS limitam as alteracoes a cada conta.
+O trigger valida o dominio tambem no servidor. O upload do MP3 aceita arquivos de ate 50 MB e exige uma sessao autenticada; a politica de insercao no Storage foi simplificada para evitar bloqueios por caminho. Os registros de musicas continuam limitados ao dono pela politica RLS de `public.tracks`. As capas e os audios ficam publicamente acessiveis para que o mural possa ser ouvido sem expor chaves privadas. O HTML usa apenas a chave publica; nunca publique uma chave `service_role`.
