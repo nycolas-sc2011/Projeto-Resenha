@@ -1613,9 +1613,13 @@ openModal("modalPlaylists"); } }
  }
  async function createSupabaseTrack(body) {
  if (!currentUser) throw new Error("Entre na sua conta para publicar musicas.");
+ const title = String(body.title || "").trim();
+ if (!title || title.length > 120) throw new Error("Informe um nome de musica com ate 120 caracteres.");
+ const authUser = await fetchAuthenticatedSupabaseUser();
+ const owner = await mapAuthUser(authUser);
  const id = crypto.randomUUID();
- const audioUrl = await uploadMedia(body.audio || "", currentUser.id, id + "/audio", 8 * 1024 * 1024, "audio");
- const coverUrl = await uploadMedia(body.cover || "", currentUser.id, id + "/cover", 2 * 1024 * 1024, "capa");
+ const audioUrl = await uploadMedia(body.audio || "", owner.id, id + "/audio", 8 * 1024 * 1024, "audio");
+ const coverUrl = await uploadMedia(body.cover || "", owner.id, id + "/cover", 2 * 1024 * 1024, "capa");
  const rows = await supabaseApi(
  "/rest/v1/tracks?select=id,user_id,title,audio_url,cover_url,created_at",
  {
@@ -1623,8 +1627,8 @@ openModal("modalPlaylists"); } }
  headers: { Prefer: "return=representation" },
  body: {
  id,
- user_id: currentUser.id,
- title: String(body.title || "").trim(),
+ user_id: owner.id,
+ title,
  audio_url: audioUrl || null,
  cover_url: coverUrl || null
  }
@@ -1632,7 +1636,7 @@ openModal("modalPlaylists"); } }
  true
  );
  if (!rows.length) throw new Error("A musica nao foi salva.");
- return { track: mapTrackRow(rows[0], currentUser.nickname) };
+ return { track: mapTrackRow(rows[0], owner.nickname) };
  }
  async function apiRequest(path, options) {
  const request = options || {};
