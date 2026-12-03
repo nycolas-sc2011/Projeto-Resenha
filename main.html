@@ -1342,6 +1342,12 @@ openModal("modalPlaylists"); } }
  if (response.status === 429) {
  throw new Error("O Supabase recebeu muitas tentativas. Aguarde um pouco antes de tentar novamente.");
  }
+ if (/email not confirmed|email_not_confirmed/.test(errorDetails)) {
+ throw new Error("Esta conta ainda exige confirmacao por e-mail. No Supabase, desative Authentication > Providers > Email > Confirm email e publique novamente o site.");
+ }
+ if (/invalid login credentials/.test(errorDetails)) {
+ throw new Error("E-mail ou senha incorretos. Confira os dados e confirme que a opcao Confirm email esta desativada no Supabase.");
+ }
  throw new Error(message || "A requisicao ao Supabase falhou (" + response.status + ").");
  }
  return data;
@@ -1589,10 +1595,15 @@ openModal("modalPlaylists"); } }
  }
  if (body.avatar) localStorage.setItem(pendingAvatarStorageKey(email), body.avatar);
  if (!authResponse.session) {
- return { accountCreated: true };
+ return { requiresEmailConfirmation: true };
  }
- clearSupabaseSession();
- return { accountCreated: true };
+ saveSupabaseSession(authResponse.session);
+ let user = await mapAuthUser(authResponse.user);
+ if (body.avatar) {
+ user = (await updateSupabaseProfile({ name, nickname, avatar: body.avatar }, user)).user;
+ localStorage.removeItem(pendingAvatarStorageKey(email));
+ }
+ return { user };
  }
  async function signInSupabase(body) {
  const email = String(body.email || "").trim().toLowerCase();
@@ -1798,15 +1809,16 @@ openModal("modalPlaylists"); } }
  avatar
  })
  });
- if (result.accountCreated) {
+ if (result.requiresEmailConfirmation) {
  document.getElementById("loginEmail").value = document.getElementById("registerEmail").value.trim().toLowerCase();
  event.currentTarget.reset();
  setAuthMode("login");
- showAuthError("Conta criada!");
+ showAuthError("O Supabase ainda exige confirmacao por e-mail. Desative Authentication > Providers > Email > Confirm email no painel do projeto e publique novamente o site.");
  return;
  }
  if (!result.user) throw new Error("O Supabase nao retornou os dados da conta.");
  await enterApp(result.user);
+ showToast("Conta criada!");
  event.currentTarget.reset();
  } catch (error) {
  showAuthError(error.message);

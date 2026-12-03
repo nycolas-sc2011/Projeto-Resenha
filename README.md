@@ -8,7 +8,7 @@ O aplicativo fica em `main.html`. Login, banco de dados e arquivos sao hospedado
 
 1. Crie um projeto em [supabase.com/dashboard](https://supabase.com/dashboard).
 2. No SQL Editor do projeto, execute todo o SQL abaixo. Para aplicar atualizacoes de politicas, execute novamente o bloco completo; ele nao apaga contas nem musicas.
-3. Em Authentication > Providers > Email, desative a opcao "Confirm email" para permitir cadastro sem enviar e-mail de confirmacao. Defina o minimo de senha como 12 caracteres. Caso confirme e-mails mais tarde, o HTML continua informando "Conta criada!" e manda a pessoa entrar, mas a conta primeiro precisa ser confirmada pelo Supabase.
+3. Em Authentication > Providers > Email, desative a opcao "Confirm email" para permitir cadastro sem enviar e-mail de confirmacao e entrar logo apos criar a conta. Defina o minimo de senha como 12 caracteres. Contas criadas antes de desativar essa opcao continuam sem confirmacao; confirme-as manualmente em Authentication > Users. Se o cadastro nao devolver uma sessao, a pagina avisa que a confirmacao ainda esta ativa.
 4. A Project URL e a chave publica `anon`/`publishable` ja estao configuradas no inicio do script de `main.html`. A Project URL e diferente do dominio do site. Se trocar ou rotacionar a chave, atualize as constantes `SUPABASE_URL` e `SUPABASE_KEY`. Nunca coloque uma chave `service_role` ou `secret` no HTML.
 5. Publique `main.html` em `https://projeto-resenha.htmly.com.br` com HTTPS ativo. Em Authentication > URL Configuration, configure o Site URL como `https://projeto-resenha.htmly.com.br` e adicione `https://projeto-resenha.htmly.com.br/**` em Redirect URLs.
 
