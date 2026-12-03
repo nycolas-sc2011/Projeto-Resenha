@@ -223,6 +223,8 @@ create policy "users update own resenha media" on storage.objects for update to 
 drop policy if exists "users delete own resenha media" on storage.objects;
 create policy "users delete own resenha media" on storage.objects for delete to authenticated
   using (bucket_id = 'resenha-media' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+notify pgrst, 'reload schema';
 ```
 
 O trigger valida o dominio também no servidor. As capas e os audios ficam publicamente acessiveis para que o mural possa ser ouvido sem expor chaves privadas. O HTML usa apenas a chave publica; as politicas RLS limitam as alteracoes a cada conta.

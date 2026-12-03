@@ -1314,6 +1314,11 @@ openModal("modalPlaylists"); } }
  data && data.code,
  data && data.error_code
  ].filter(Boolean).join(" ").toLowerCase();
+ const errorCode = data && (data.code || data.error_code);
+ if ((errorCode === "pgrst205" || /could not find the table/.test(errorDetails)) &&
+ errorDetails.includes("profiles")) {
+ throw new Error("Falta configurar o banco do Projeto Resenha: o Supabase nao encontrou public.profiles. Execute o bloco SQL de Configurar o Supabase no README.md e recarregue esta pagina.");
+ }
  if (response.status === 429 && /email.*rate.?limit|rate.?limit.*email|over_email_send_rate_limit/.test(errorDetails)) {
  throw new Error("O limite de e-mails do Supabase foi atingido. Com o SMTP padrao, sao 2 envios por hora por projeto. Nao tente criar a conta repetidamente: confira a caixa de entrada e o spam; se nao chegou a confirmacao, aguarde ou configure um SMTP proprio no Supabase.");
  }
