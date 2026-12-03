@@ -399,7 +399,7 @@ rgba(255,255,255,0.18) 100%);
  <h2>Novo CD no Projeto Resenha</h2>
  <div class="field"><label>Nome da Musica *</label><input type="text" id="mTitle" placeholder="Ex: Resenha de Sexta"></div>
  <div class="field"><label>Artista</label><input type="text" id="mAuthor" readonly></div>
- <div class="field"><label>Arquivo MP3 (opcional)</label><input type="file" id="mAudioFile" accept="audio/*"></div>
+ <div class="field"><label>Arquivo de audio (opcional)</label><input type="file" id="mAudioFile" accept="audio/*,video/mp4"></div>
  <div class="field"><label>Capa do CD (opcional)</label><input type="file" id="mCoverFile" accept="image/*"></div>
  <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
  <button class="btn" onclick="closeModals()">Cancelar</button>
@@ -1486,10 +1486,16 @@ openModal("modalPlaylists"); } }
  "image/webp": "webp",
  "audio/mpeg": "mp3",
  "audio/mp3": "mp3",
+ "audio/aac": "aac",
+ "audio/flac": "flac",
+ "audio/x-flac": "flac",
+ "audio/x-m4a": "m4a",
  "audio/ogg": "ogg",
  "audio/wav": "wav",
+ "audio/x-wav": "wav",
  "audio/mp4": "m4a",
- "audio/webm": "webm"
+ "audio/webm": "webm",
+ "video/mp4": "mp4"
  };
  const extension = extensions[mediaType];
  if (!extension) throw new Error("Formato de arquivo nao permitido.");
@@ -1573,16 +1579,12 @@ openModal("modalPlaylists"); } }
  if (!authResponse.user || !authResponse.user.id) {
  throw new Error("O Supabase nao retornou os dados da conta. Confira a resposta do cadastro e o projeto configurado.");
  }
- if (!authResponse.session) {
  if (body.avatar) localStorage.setItem(pendingAvatarStorageKey(email), body.avatar);
- return { requiresEmailConfirmation: true };
+ if (!authResponse.session) {
+ return { accountCreated: true };
  }
- saveSupabaseSession(authResponse.session);
- let user = await mapAuthUser(authResponse.user);
- if (body.avatar) {
- user = (await updateSupabaseProfile({ name, nickname, avatar: body.avatar }, user)).user;
- }
- return { user };
+ clearSupabaseSession();
+ return { accountCreated: true };
  }
  async function signInSupabase(body) {
  const email = String(body.email || "").trim().toLowerCase();
@@ -1787,10 +1789,11 @@ openModal("modalPlaylists"); } }
  avatar
  })
  });
- if (result.requiresEmailConfirmation) {
+ if (result.accountCreated) {
+ document.getElementById("loginEmail").value = document.getElementById("registerEmail").value.trim().toLowerCase();
  event.currentTarget.reset();
  setAuthMode("login");
- showAuthError("Conta criada. Confirme o link enviado ao seu e-mail IFSC e depois entre.");
+ showAuthError("Conta criada!");
  return;
  }
  if (!result.user) throw new Error("O Supabase nao retornou os dados da conta.");
