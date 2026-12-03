@@ -6,6 +6,8 @@ O aplicativo fica em `main.html`. Login, banco de dados e arquivos sao hospedado
 
 O CD "Jogos" da tela de entrada abre jogos locais que funcionam sem login ou conexao com o Supabase.
 
+Os arquivos MP3 sao enviados ao bucket `resenha-media` do Supabase Storage; `public.tracks.audio_url` guarda o endereco e os dados da faixa. O player so lista arquivos existentes nesse bucket, nao links externos. Publique apenas audio que voce tenha direito de compartilhar; o app nao tenta ocultar a origem ou contornar licencas.
+
 ## Configurar o Supabase
 
 1. Crie um projeto em [supabase.com/dashboard](https://supabase.com/dashboard).

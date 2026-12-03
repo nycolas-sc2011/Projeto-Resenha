@@ -1443,6 +1443,9 @@ openModal("modalPlaylists"); } }
  }
  return parsed.origin;
  }
+ function supabasePublicStoragePrefix() {
+ return supabaseBaseUrl() + "/storage/v1/object/public/" + SUPABASE_BUCKET + "/";
+ }
  async function supabaseFetch(path, options, accessToken) {
  const baseUrl = supabaseBaseUrl();
  const request = options || {};
@@ -1594,9 +1597,11 @@ openModal("modalPlaylists"); } }
  return supabaseFetch("/auth/v1/user", {}, token);
  }
  async function fetchTrackRows(userId) {
- let query = "/rest/v1/tracks?select=id,user_id,title,audio_url,cover_url,created_at,profiles(name,nickname)&order=created_at.desc&limit=500";
+ let query = "/rest/v1/tracks?select=id,user_id,title,audio_url,cover_url,created_at,profiles(name,nickname)&audio_url=not.is.null&order=created_at.desc&limit=500";
  if (userId) query += "&user_id=eq." + encodeURIComponent(userId);
- return supabaseApi(query, {}, false);
+ const rows = await supabaseApi(query, {}, false);
+ const storagePrefix = supabasePublicStoragePrefix();
+ return rows.filter(row => typeof row.audio_url === "string" && row.audio_url.startsWith(storagePrefix));
  }
  function mapTrackRow(row, fallbackAuthor) {
  return {
@@ -1612,10 +1617,12 @@ openModal("modalPlaylists"); } }
  async function fetchArtists() {
  const [profiles, tracks] = await Promise.all([
  supabaseApi("/rest/v1/profiles?select=id,name,nickname,avatar_url,created_at&order=nickname.asc", {}, false),
- supabaseApi("/rest/v1/tracks?select=user_id&limit=5000", {}, false)
+ supabaseApi("/rest/v1/tracks?select=user_id,audio_url&audio_url=not.is.null&limit=5000", {}, false)
  ]);
  const counts = new Map();
- tracks.forEach(track => counts.set(track.user_id, (counts.get(track.user_id) || 0) + 1));
+ const storagePrefix = supabasePublicStoragePrefix();
+ tracks.filter(track => typeof track.audio_url === "string" && track.audio_url.startsWith(storagePrefix))
+ .forEach(track => counts.set(track.user_id, (counts.get(track.user_id) || 0) + 1));
  return {
  artists: profiles.map(row => Object.assign(mapProfileRow(row), {
  trackCount: counts.get(row.id) || 0
